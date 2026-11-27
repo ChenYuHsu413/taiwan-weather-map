@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import type { WeatherApiResponse } from "@/lib/types";
 
 function fmtTime(iso: string | null): string {
@@ -29,7 +30,7 @@ function Stat({
   return (
     <div className="rounded-md bg-white/5 px-3 py-2">
       <div className="text-[11px] text-gray-400">{label}</div>
-      <div className="text-lg font-semibold text-gray-100">
+      <div className="num text-lg font-semibold text-gray-100">
         {value === null || value === undefined ? "—" : value}
         <span className="ml-1 text-xs font-normal text-gray-400">{unit}</span>
       </div>
@@ -45,7 +46,7 @@ export default function WeatherSummaryPanel({
 }) {
   const s = meta.summary;
   return (
-    <div className="pointer-events-auto w-72 rounded-lg bg-panel p-4 shadow-lg backdrop-blur">
+    <div className="glass pointer-events-auto w-72 p-4">
       <div className="flex items-center justify-between">
         <h1 className="text-base font-bold text-white">台灣即時氣象</h1>
         <span
@@ -86,8 +87,9 @@ export default function WeatherSummaryPanel({
       </div>
 
       {meta.stale && (
-        <div className="mt-2 rounded-md bg-amber-500/10 px-2 py-1 text-[11px] text-amber-300">
-          ⚠️ 外部 API 暫時無法連線，顯示先前快取資料。
+        <div className="mt-2 flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-1 text-[11px] text-amber-300">
+          <TriangleAlert size={12} strokeWidth={2} className="shrink-0" />
+          外部 API 暫時無法連線，顯示先前快取資料。
         </div>
       )}
 

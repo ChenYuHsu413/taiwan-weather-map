@@ -1,5 +1,7 @@
 "use client";
 
+import { Radar } from "lucide-react";
+
 interface RadarFrameMeta {
   time: number; // unix 秒
   path: string;
@@ -37,10 +39,10 @@ export default function RadarControl({
   const relative = minsAgo <= 0 ? "現在" : `−${minsAgo} 分`;
 
   return (
-    <div className="absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3.5 rounded-xl bg-panel px-4 py-3 shadow-lg backdrop-blur md:bottom-20">
+    <div className="glass absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3.5 px-4 py-3 md:bottom-20">
       <button
         onClick={onTogglePlay}
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sky-500 text-white shadow-md transition hover:bg-sky-400 active:scale-95"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-slate-950 shadow-md transition hover:brightness-110 active:scale-95"
         aria-label={playing ? "暫停" : "播放"}
       >
         {playing ? (
@@ -58,9 +60,9 @@ export default function RadarControl({
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
           <span className="flex items-center gap-1.5 font-medium text-gray-200">
-            <span className="text-sm">🛰️</span> 雷達回波
+            <Radar size={14} strokeWidth={1.75} className="text-accent" /> 雷達回波
           </span>
-          <span className="tabular-nums">
+          <span className="num">
             {idx + 1}/{frames.length}
           </span>
         </div>
@@ -69,7 +71,7 @@ export default function RadarControl({
         <div className="relative flex h-5 items-center">
           <div className="absolute inset-x-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-white/12" />
           <div
-            className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gradient-to-r from-sky-500 to-sky-300"
+            className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent"
             style={{ width: `${pct}%` }}
           />
           {frames.map((f, i) => (
@@ -97,12 +99,12 @@ export default function RadarControl({
       </div>
 
       <div className="shrink-0 text-right">
-        <div className="font-mono text-base font-semibold tabular-nums leading-none text-gray-100">
+        <div className="num text-base font-semibold leading-none text-gray-100">
           {clock}
         </div>
         <div
           className={`mt-1 text-[11px] ${
-            minsAgo <= 0 ? "text-sky-300" : "text-gray-400"
+            minsAgo <= 0 ? "text-accent" : "text-gray-400"
           }`}
         >
           {relative}

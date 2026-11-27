@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
+import { TriangleAlert } from "lucide-react";
 import type { WeatherFeature } from "@/lib/types";
 import type { GfsWindGrid } from "@/lib/gfs-wind";
 
@@ -363,7 +364,12 @@ export default function WindParticleLayer({
         <span className="font-semibold text-gray-100">{runLabel(windGrid)}</span>
         <span className="ml-2">更新 {fmtLocal(windGrid.fetchedAt)}</span>
         {windGrid.stale && <span className="ml-2 text-amber-300">備援</span>}
-        {outdated && <span className="ml-2">⚠️ 風場資料可能過時</span>}
+        {outdated && (
+          <span className="ml-2 inline-flex items-center gap-1">
+            <TriangleAlert size={11} strokeWidth={2} />
+            風場資料可能過時
+          </span>
+        )}
       </div>
     </div>
   );

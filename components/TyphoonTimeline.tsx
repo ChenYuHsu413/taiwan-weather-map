@@ -1,5 +1,7 @@
 "use client";
 
+import { Tornado } from "lucide-react";
+
 import { categorize, sampleAt, type TyTimeline } from "@/lib/typhoonFrames";
 
 interface Props {
@@ -40,10 +42,10 @@ export default function TyphoonTimeline({
   const nowPct = pos(tCurrent, tMin, tMax);
 
   return (
-    <div className="pointer-events-auto absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,480px)] -translate-x-1/2 items-center gap-3.5 rounded-xl bg-panel px-4 py-3 shadow-lg backdrop-blur md:bottom-8">
+    <div className="glass pointer-events-auto absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,480px)] -translate-x-1/2 items-center gap-3.5 px-4 py-3 md:bottom-8">
       <button
         onClick={onTogglePlay}
-        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-rose-500 text-white shadow-md transition hover:bg-rose-400 active:scale-95"
+        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-slate-950 shadow-md transition hover:brightness-110 active:scale-95"
         aria-label={playing ? "暫停" : "播放"}
       >
         {playing ? (
@@ -61,7 +63,7 @@ export default function TyphoonTimeline({
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
           <span className="flex items-center gap-1.5 font-medium text-gray-200">
-            <span className="text-sm">🌀</span>
+            <Tornado size={14} strokeWidth={1.75} className="text-accent" />
             {primary.name}
             {category && <span className="text-rose-300">{category}</span>}
           </span>
@@ -84,7 +86,7 @@ export default function TyphoonTimeline({
             style={{ left: `${nowPct}%`, right: 0 }}
           />
           <div
-            className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-gradient-to-r from-sky-400 to-rose-400"
+            className="absolute left-0 top-1/2 h-1.5 -translate-y-1/2 rounded-full bg-accent"
             style={{ width: `${fillPct}%` }}
           />
           {ticks.map((tk, i) => (
@@ -120,11 +122,11 @@ export default function TyphoonTimeline({
 
       <div className="shrink-0 text-right">
         <div className="text-[11px] leading-none text-gray-400">{fmtDay(time)}</div>
-        <div className="mt-0.5 font-mono text-base font-semibold tabular-nums leading-none text-gray-100">
+        <div className="num mt-0.5 text-base font-semibold leading-none text-gray-100">
           {fmtHour(time)}
         </div>
         {s && (
-          <div className="mt-1 text-[11px] text-gray-400 tabular-nums">
+          <div className="num mt-1 text-[11px] text-gray-400">
             {s.maxWind !== null ? `${Math.round(s.maxWind)} m/s` : ""}
             {s.pressure !== null ? ` · ${Math.round(s.pressure)} hPa` : ""}
           </div>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { RefreshCw, Tornado, TriangleAlert } from "lucide-react";
 import type {
   LayerKey,
   Typhoon,
@@ -16,6 +17,8 @@ import WarningBanner from "@/components/WarningBanner";
 import MobileControls from "@/components/MobileControls";
 import RadarControl from "@/components/RadarControl";
 import TyphoonTimeline from "@/components/TyphoonTimeline";
+import { loadThemePref, saveThemePref, useAccentTheme } from "@/components/useAccentTheme";
+import type { ThemePref } from "@/lib/theme";
 
 // Leaflet 依賴 window，需關閉 SSR。
 const WeatherMap = dynamic(() => import("@/components/WeatherMap"), {
@@ -84,6 +87,15 @@ export default function Home() {
   const [userLocation, setUserLocation] = useState<UserLoc | null>(null);
   const [locating, setLocating] = useState(false);
   const [locateMsg, setLocateMsg] = useState<string | null>(null);
+
+  // 主題色：自動（依氣溫）／冷／暖，偏好存 localStorage。
+  const [themePref, setThemePref] = useState<ThemePref>("auto");
+  useEffect(() => setThemePref(loadThemePref()), []);
+  const changeThemePref = useCallback((p: ThemePref) => {
+    setThemePref(p);
+    saveThemePref(p);
+  }, []);
+  useAccentTheme(meta?.data.features ?? null, userLocation, themePref);
 
   const loadWeather = useCallback(async () => {
     setLoading(true);
@@ -243,22 +255,22 @@ export default function Home() {
       {/* 載入 / 錯誤覆蓋層 */}
       {loading && (
         <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-gray-950/70">
-          <div className="rounded-lg bg-panel px-6 py-4 text-gray-200 shadow-lg">
+          <div className="glass px-6 py-4 text-gray-200">
             正在取得中央氣象署即時資料…
           </div>
         </div>
       )}
       {error && !loading && (
         <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-gray-950/70">
-          <div className="max-w-sm rounded-lg bg-panel px-6 py-5 text-center shadow-lg">
-            <div className="mb-2 text-2xl">⚠️</div>
+          <div className="glass max-w-sm px-6 py-5 text-center">
+            <TriangleAlert size={28} strokeWidth={1.75} className="mx-auto mb-2 text-amber-300" />
             <div className="mb-1 font-semibold text-gray-100">
               無法載入氣象資料
             </div>
             <div className="mb-4 text-sm text-gray-400">{error}</div>
             <button
               onClick={loadWeather}
-              className="rounded-md bg-sky-600 px-4 py-2 text-sm text-white hover:bg-sky-500"
+              className="rounded-md bg-accent px-4 py-2 text-sm font-medium text-slate-950 hover:brightness-110"
             >
               重試
             </button>
@@ -294,6 +306,8 @@ export default function Home() {
             onToggleTempLabels={setShowTempLabels}
             onLocate={handleLocate}
             locating={locating}
+            themePref={themePref}
+            onThemePrefChange={changeThemePref}
           />
           {locateMsg && !userLocation && (
             <div className="pointer-events-auto max-w-[224px] shrink-0 rounded-md bg-amber-500/20 px-3 py-2 text-xs text-amber-200">
@@ -321,8 +335,9 @@ export default function Home() {
       )}
       {showTyphoon && typhoonLoaded && !typhoonTimeline && (
         <div className="pointer-events-none absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,460px)] -translate-x-1/2 justify-center md:bottom-8">
-          <div className="pointer-events-auto rounded-lg bg-panel px-4 py-2.5 text-sm text-gray-300 shadow-lg backdrop-blur">
-            🌀 目前中央氣象署無正在追蹤的颱風
+          <div className="glass pointer-events-auto flex items-center gap-2 px-4 py-2.5 text-sm text-gray-300">
+            <Tornado size={16} strokeWidth={1.75} className="text-accent" />
+            目前中央氣象署無正在追蹤的颱風
           </div>
         </div>
       )}
@@ -343,18 +358,19 @@ export default function Home() {
 
       {/* 左下：資料更新時間（桌機） */}
       {meta && (
-        <div className="absolute bottom-4 left-4 z-[900] hidden rounded-lg bg-panel px-4 py-2 text-xs text-gray-300 shadow-lg backdrop-blur md:block">
+        <div className="glass absolute bottom-4 left-4 z-[900] hidden px-4 py-2 text-xs text-gray-300 md:block">
           更新於{" "}
-          <span className="font-semibold text-gray-100">
+          <span className="num font-semibold text-gray-100">
             {new Date(meta.updatedAt).toLocaleString("zh-TW", {
               hour12: false,
             })}
           </span>
           <button
             onClick={loadWeather}
-            className="ml-3 rounded bg-white/10 px-2 py-0.5 text-gray-200 hover:bg-white/20"
+            className="ml-3 inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-gray-200 hover:bg-white/20"
           >
-            ↻ 重新整理
+            <RefreshCw size={12} strokeWidth={2} />
+            重新整理
           </button>
         </div>
       )}
@@ -378,6 +394,8 @@ export default function Home() {
           locateMsg={locateMsg}
           userLocation={userLocation}
           onRefresh={loadWeather}
+          themePref={themePref}
+          onThemePrefChange={changeThemePref}
         />
       )}
     </main>

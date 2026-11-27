@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Info, LocateFixed, RefreshCw, Settings, X } from "lucide-react";
 import type { LayerKey, WeatherApiResponse } from "@/lib/types";
-import { MODES } from "@/components/WeatherLayerControl";
+import type { ThemePref } from "@/lib/theme";
+import { MODES, THEME_OPTIONS } from "@/components/WeatherLayerControl";
 import WeatherSummaryPanel from "@/components/WeatherSummaryPanel";
 import WeatherLegend from "@/components/WeatherLegend";
 
@@ -23,6 +25,8 @@ interface Props {
   locateMsg: string | null;
   userLocation: { lat: number; lng: number } | null;
   onRefresh: () => void;
+  themePref: ThemePref;
+  onThemePrefChange: (p: ThemePref) => void;
 }
 
 // 手機版控制層：桌機（md 以上）完全不顯示，改由 page.tsx 的原四角面板負責。
@@ -44,6 +48,8 @@ export default function MobileControls({
   locateMsg,
   userLocation,
   onRefresh,
+  themePref,
+  onThemePrefChange,
 }: Props) {
   const [sheet, setSheet] = useState<null | "summary" | "settings">(null);
   const close = () => setSheet(null);
@@ -56,21 +62,23 @@ export default function MobileControls({
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <button
             onClick={onRefresh}
-            className="rounded-full bg-panel px-3 py-1.5 text-[11px] text-gray-200 shadow-lg backdrop-blur"
+            className="glass flex items-center gap-1.5 !rounded-full px-3 py-1.5 text-[11px] text-gray-200"
           >
-            ↻{" "}
+            <RefreshCw size={12} strokeWidth={2} />
+            <span className="num">
             {new Date(meta.updatedAt).toLocaleTimeString("zh-TW", {
               hour: "2-digit",
               minute: "2-digit",
               hour12: false,
             })}
+            </span>
           </button>
           <div className="flex items-center gap-2">
             <SquareBtn label="摘要" onClick={() => setSheet("summary")}>
-              ℹ️
+              <Info size={18} strokeWidth={1.75} />
             </SquareBtn>
             <SquareBtn label="設定" onClick={() => setSheet("settings")}>
-              ⚙️
+              <Settings size={18} strokeWidth={1.75} />
             </SquareBtn>
           </div>
         </div>
@@ -81,18 +89,18 @@ export default function MobileControls({
         </div>
 
         {/* 圖層切換：橫向可滑 pills */}
-        <div className="pointer-events-auto flex gap-2 overflow-x-auto rounded-xl bg-panel p-1.5 shadow-lg backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="glass pointer-events-auto flex gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {MODES.map((m) => (
             <button
               key={m.key}
               onClick={() => onModeChange(m.key)}
               className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition ${
                 mode === m.key
-                  ? "bg-sky-500/90 text-white"
+                  ? "is-active"
                   : "bg-white/5 text-gray-200"
               }`}
             >
-              <span>{m.icon}</span>
+              <m.Icon size={16} strokeWidth={1.75} />
               <span className="whitespace-nowrap">{m.label}</span>
             </button>
           ))}
@@ -116,7 +124,7 @@ export default function MobileControls({
       {sheet === "settings" && (
         <Backdrop onClose={close}>
           <div
-            className="relative w-full max-w-md rounded-t-2xl bg-panel p-4 pb-8 shadow-2xl backdrop-blur"
+            className="glass relative w-full max-w-md !rounded-b-none !rounded-t-2xl p-4 pb-8"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
@@ -166,11 +174,30 @@ export default function MobileControls({
                     onClick={() => onBasemapChange(b.key)}
                     className={`rounded-md px-3 py-2 text-sm transition ${
                       basemap === b.key
-                        ? "bg-sky-500/90 text-white"
+                        ? "is-active"
                         : "bg-white/5 text-gray-200"
                     }`}
                   >
                     {b.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
+                主題
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {THEME_OPTIONS.map((o) => (
+                  <button
+                    key={o.key}
+                    onClick={() => onThemePrefChange(o.key)}
+                    className={`rounded-md px-3 py-2 text-sm transition ${
+                      themePref === o.key ? "is-active" : "bg-white/5 text-gray-200"
+                    }`}
+                  >
+                    {o.label}
                   </button>
                 ))}
               </div>
@@ -181,7 +208,8 @@ export default function MobileControls({
               disabled={locating}
               className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600/90 px-3 py-2.5 text-sm text-white transition disabled:opacity-60"
             >
-              {locating ? "定位中…" : "📌 定位我的位置"}
+              <LocateFixed size={16} strokeWidth={1.75} />
+              {locating ? "定位中…" : "定位我的位置"}
             </button>
             {locateMsg && !userLocation && (
               <div className="mt-2 rounded-md bg-amber-500/20 px-3 py-2 text-xs text-amber-200">
@@ -208,7 +236,7 @@ function SquareBtn({
     <button
       onClick={onClick}
       aria-label={label}
-      className="flex h-10 w-10 items-center justify-center rounded-full bg-panel text-lg shadow-lg backdrop-blur"
+      className="glass flex h-10 w-10 items-center justify-center !rounded-full text-gray-100"
     >
       {children}
     </button>
@@ -230,7 +258,7 @@ function ToggleRow({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-sky-500"
+        className="h-4 w-4 accent-[var(--accent)]"
       />
       {label}
     </label>
@@ -263,7 +291,7 @@ function CloseX({ onClick }: { onClick: () => void }) {
       aria-label="關閉"
       className="absolute -top-3 -right-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-gray-100 shadow-lg backdrop-blur"
     >
-      ✕
+      <X size={16} strokeWidth={2} />
     </button>
   );
 }

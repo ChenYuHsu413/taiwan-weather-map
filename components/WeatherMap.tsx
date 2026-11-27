@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { Tornado } from "lucide-react";
 import {
   MapContainer,
   TileLayer,
@@ -35,6 +38,7 @@ import {
   categorize,
   type TyMoment,
 } from "@/lib/typhoonFrames";
+import { ALL_WEATHER_KINDS, weatherKind, type WeatherKind } from "@/lib/weather-icons";
 import WeatherStationPopup from "./WeatherStationPopup";
 import InterpolatedField from "./InterpolatedField";
 import WindParticleLayer from "./WindParticleLayer";
@@ -187,7 +191,11 @@ const dirZh = (d: string | null): string => (d ? COMPASS[d] ?? d : "");
 function typhoonCenterIcon(color: string): L.DivIcon {
   return L.divIcon({
     className: "typhoon-icon",
-    html: `<div class="typhoon-eye" style="--ty-color:${color}">🌀</div>`,
+    // 氣象颱風符號：中心圓 + 兩道旋臂。
+    html:
+      `<div class="typhoon-eye" style="--ty-color:${color}">` +
+      `<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round">` +
+      `<circle cx="12" cy="12" r="3.4"/><path d="M12 8.6C12 4.6 14.8 2.6 18.6 2.6"/><path d="M12 15.4c0 4-2.8 6-6.6 6"/></svg></div>`,
     iconSize: [34, 34],
     iconAnchor: [17, 17],
   });
@@ -238,7 +246,8 @@ function TyphoonFixPopup({
   return (
     <div className="text-sm">
       <div className="font-bold text-white">
-        🌀 {name}
+        <Tornado size={14} strokeWidth={1.75} className="mr-1 inline-block align-[-2px]" />
+        {name}
         {isForecast && fix.tau !== null && (
           <span className="ml-1 text-rose-300">預報 {fmtValidTime(fix)}</span>
         )}
@@ -974,24 +983,30 @@ function TemperatureLayer({ features }: { features: WeatherFeature[] }) {
   );
 }
 
-// ---- 天氣現象（陰晴）圖層：每縣市取多數測站的天氣，以 emoji 示意 ----
+// ---- 天氣現象（陰晴）圖層：每縣市取多數測站的天氣，以線條圖示示意 ----
 
-/** 將 CWA 天氣現象文字對應到 emoji。順序：雷 > 雨 > 雪 > 霧/靄 > 晴 > 多雲 > 陰。 */
-function weatherEmoji(text: string | null): string {
-  const w = text ?? "";
-  if (/雷/.test(w)) return "⛈️";
-  if (/雨/.test(w)) return "🌧️";
-  if (/雪/.test(w)) return "🌨️";
-  if (/霧|靄/.test(w)) return "🌫️";
-  if (/晴/.test(w)) return "☀️";
-  if (/多雲/.test(w)) return "⛅";
-  if (/陰/.test(w)) return "☁️";
-  return "🌡️";
-}
+/**
+ * lucide 圖示轉成 divIcon 用的 SVG 字串。模組載入時（不在 React render 期間）
+ * 以 createRoot + flushSync 各渲染一次，避免為此引入 react-dom/server。
+ * 本模組只在瀏覽器載入（page.tsx 以 ssr:false 動態載入）。
+ */
+const WX_ICON_HTML = new Map<string, string>(
+  ALL_WEATHER_KINDS.map((kind) => {
+    const el = document.createElement("div");
+    const root = createRoot(el);
+    flushSync(() =>
+      root.render(createElement(kind.Icon, { size: 16, color: kind.color, strokeWidth: 2 }))
+    );
+    const html = el.innerHTML;
+    root.unmount();
+    return [kind.key, html];
+  })
+);
+const weatherIconHtml = (kind: WeatherKind): string => WX_ICON_HTML.get(kind.key) ?? "";
 
 interface CountyWeather {
   county: string;
-  emoji: string;
+  kind: WeatherKind;
   label: string; // 最多數的天氣現象文字
   lng: number;
   lat: number;
@@ -1011,7 +1026,7 @@ function topKey(m: Map<string, number>): string {
   return best;
 }
 
-/** 依縣市彙總代表天氣：取最常見的天氣現象文字，再由它決定 emoji（兩者保證一致）；
+/** 依縣市彙總代表天氣：取最常見的天氣現象文字，再由它決定圖示（兩者保證一致）；
  *  位置取各站座標平均。 */
 function aggregateWeatherByCounty(features: WeatherFeature[]): CountyWeather[] {
   const acc = new Map<
@@ -1034,7 +1049,7 @@ function aggregateWeatherByCounty(features: WeatherFeature[]): CountyWeather[] {
     const label = topKey(e.label);
     return {
       county,
-      emoji: weatherEmoji(label),
+      kind: weatherKind(label),
       label,
       lng: e.sumLng / e.n,
       lat: e.sumLat / e.n,
@@ -1083,13 +1098,13 @@ function deconflictPositions<T extends { lat: number; lng: number }>(
   return pts.map((p) => ({ ...p.item, lat: p.lat, lng: p.sLng * ASPECT }));
 }
 
-/** 天氣示意徽章 icon（emoji + 縣市名）。 */
-function weatherBadgeIcon(emoji: string, county: string): L.DivIcon {
+/** 天氣示意徽章 icon（線條圖示 + 縣市名）。 */
+function weatherBadgeIcon(kind: WeatherKind, county: string): L.DivIcon {
   const html =
     `<div style="display:flex;align-items:center;gap:4px;padding:2px 7px;border-radius:9999px;` +
     `background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.18);white-space:nowrap;` +
     `box-shadow:0 1px 3px rgba(0,0,0,0.45)">` +
-    `<span style="font-size:16px;line-height:1">${emoji}</span>` +
+    `<span style="display:flex;line-height:1">${weatherIconHtml(kind)}</span>` +
     `<span style="font-size:12px;color:#e5e7eb">${county}</span></div>`;
   return L.divIcon({
     className: "wx-badge-wrap",
@@ -1101,16 +1116,17 @@ function weatherBadgeIcon(emoji: string, county: string): L.DivIcon {
 
 function WeatherConditionMarker({ w }: { w: CountyWeather }) {
   const icon = useMemo(
-    () => weatherBadgeIcon(w.emoji, w.county),
-    [w.emoji, w.county]
+    () => weatherBadgeIcon(w.kind, w.county),
+    [w.kind, w.county]
   );
   return (
     <Marker position={[w.lat, w.lng]} icon={icon}>
       <Popup>
         <div className="text-sm">
           <div className="font-bold text-white">{w.county}</div>
-          <div className="text-gray-300">
-            {w.emoji} {w.label}
+          <div className="flex items-center gap-1.5 text-gray-300">
+            <w.kind.Icon size={15} strokeWidth={1.75} color={w.kind.color} />
+            {w.label}
           </div>
           <div className="text-[11px] text-gray-400">
             {w.count} 個測站 · 多數天氣現象
@@ -1121,7 +1137,7 @@ function WeatherConditionMarker({ w }: { w: CountyWeather }) {
   );
 }
 
-/** 天氣圖層：每縣市一個 emoji 徽章。 */
+/** 天氣圖層：每縣市一個天氣圖示徽章。 */
 function WeatherConditionLayer({ features }: { features: WeatherFeature[] }) {
   const items = useMemo(
     () => deconflictPositions(aggregateWeatherByCounty(features)),

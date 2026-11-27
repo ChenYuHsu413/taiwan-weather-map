@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 
 interface Warning {
   id: string;
@@ -84,7 +85,7 @@ export default function WarningBanner() {
   );
 
   return (
-    <div className="pointer-events-auto w-[min(92vw,560px)] rounded-lg bg-panel shadow-lg backdrop-blur">
+    <div className="glass pointer-events-auto w-[min(92vw,560px)]">
       <div
         onClick={hasWarnings ? () => setOpen((v) => !v) : undefined}
         className={`flex items-center justify-between gap-2 px-3 py-2 ${
@@ -96,7 +97,11 @@ export default function WarningBanner() {
             open ? "flex-wrap" : "flex-nowrap overflow-hidden whitespace-nowrap"
           }`}
         >
-          <span>{hasWarnings ? "⚠️" : "✅"}</span>
+          {hasWarnings ? (
+            <TriangleAlert size={16} strokeWidth={2} className="shrink-0 text-amber-300" />
+          ) : (
+            <CircleCheck size={16} strokeWidth={2} className="shrink-0 text-emerald-300" />
+          )}
           <span className="shrink-0">
             天氣特報
             {hasWarnings && (

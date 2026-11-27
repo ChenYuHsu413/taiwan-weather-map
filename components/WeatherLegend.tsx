@@ -1,6 +1,7 @@
 "use client";
 
 import type { LayerKey } from "@/lib/types";
+import { WEATHER_LEGEND } from "@/lib/weather-icons";
 import {
   TEMP_STOPS,
   WIND_STOPS,
@@ -8,15 +9,6 @@ import {
   PRECIP_STOPS,
   type ScaleStop,
 } from "@/lib/color-scale";
-
-const WEATHER_LEGEND = [
-  { icon: "☀️", label: "晴" },
-  { icon: "⛅", label: "多雲" },
-  { icon: "☁️", label: "陰" },
-  { icon: "🌧️", label: "有雨" },
-  { icon: "⛈️", label: "雷雨" },
-  { icon: "🌫️", label: "霧/靄" },
-];
 
 /** 橫向漸層色階條：左側單位 + 漸層 + 邊界數字（精簡示意，不逐段列出）。 */
 function GradientBar({ unit, stops }: { unit: string; stops: ScaleStop[] }) {
@@ -26,7 +18,7 @@ function GradientBar({ unit, stops }: { unit: string; stops: ScaleStop[] }) {
   // 邊界值＝各段的上限（最後一段為 Infinity，略過）。
   const bounds = stops.slice(0, -1).map((s) => s.max);
   return (
-    <div className="pointer-events-auto w-60 rounded-lg bg-panel p-2.5 shadow-lg backdrop-blur">
+    <div className="pointer-events-auto w-60 glass p-2.5">
       <div className="flex items-center gap-2">
         <span className="shrink-0 text-xs font-semibold text-gray-100">
           {unit}
@@ -36,7 +28,7 @@ function GradientBar({ unit, stops }: { unit: string; stops: ScaleStop[] }) {
             className="h-2.5 w-full rounded-full"
             style={{ background: gradient }}
           />
-          <div className="mt-1 flex justify-between text-[9px] tabular-nums text-gray-400">
+          <div className="mt-1 flex justify-between num text-[9px] text-gray-400">
             {bounds.map((b) => (
               <span key={b}>{b}</span>
             ))}
@@ -56,7 +48,7 @@ export default function WeatherLegend({ mode }: { mode: LayerKey }) {
 
   if (mode === "radar") {
     return (
-      <div className="pointer-events-auto w-60 rounded-lg bg-panel p-2.5 shadow-lg backdrop-blur">
+      <div className="pointer-events-auto w-60 glass p-2.5">
         <div className="flex items-center gap-2">
           <span className="shrink-0 text-xs font-semibold text-gray-100">
             雷達
@@ -127,11 +119,11 @@ export default function WeatherLegend({ mode }: { mode: LayerKey }) {
 
   if (mode === "weather") {
     return (
-      <div className="pointer-events-auto rounded-lg bg-panel p-2.5 shadow-lg backdrop-blur">
+      <div className="pointer-events-auto glass p-2.5">
         <div className="grid grid-cols-3 gap-x-3 gap-y-1">
           {WEATHER_LEGEND.map((it) => (
             <div key={it.label} className="flex items-center gap-1.5">
-              <span className="text-sm">{it.icon}</span>
+              <it.kind.Icon size={15} strokeWidth={1.75} color={it.kind.color} />
               <span className="text-xs text-gray-300">{it.label}</span>
             </div>
           ))}
