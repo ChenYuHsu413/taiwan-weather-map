@@ -141,7 +141,7 @@ export default function WeatherSummaryPanel({
       >
         <big.Icon size={15} strokeWidth={1.75} className="text-accent" />
         <span className="text-xs text-gray-400">{big.label}</span>
-        <Num value={big.value} decimals={big.decimals} className="font-semibold text-white" />
+        <Num value={big.value} decimals={big.decimals} dataKey={meta.fetchedAt} className="font-semibold text-white" />
         <span className="text-xs text-gray-400">{big.unit}</span>
         <Live stale={meta.stale} />
       </button>
@@ -173,6 +173,7 @@ export default function WeatherSummaryPanel({
         <Num
           value={big.value}
           decimals={big.decimals}
+          dataKey={meta.fetchedAt}
           className="text-5xl font-semibold leading-none tracking-tight text-white"
         />
         <span className="text-base text-gray-400">{big.unit}</span>
@@ -194,7 +195,7 @@ export default function WeatherSummaryPanel({
                 {m.label}
               </div>
               <div className="text-gray-100">
-                <Num value={m.value} decimals={m.decimals} className="text-base font-semibold" />
+                <Num value={m.value} decimals={m.decimals} dataKey={meta.fetchedAt} className="text-base font-semibold" />
                 <span className="ml-0.5 text-[10px] text-gray-400">{m.unit}</span>
               </div>
               <div className="truncate text-[10px] text-gray-500">{m.where ?? "—"}</div>

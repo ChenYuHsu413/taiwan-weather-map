@@ -33,6 +33,9 @@ const WeatherMap = dynamic(() => import("@/components/WeatherMap"), {
   ),
 });
 
+// 前端自動重抓氣象資料的間隔。
+const REFRESH_MS = 10 * 60 * 1000;
+
 interface UserLoc {
   lat: number;
   lng: number;
@@ -42,6 +45,7 @@ export default function Home() {
   const [meta, setMeta] = useState<WeatherApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lastLoadedAt, setLastLoadedAt] = useState<number | null>(null);
 
   const [mode, setMode] = useState<LayerKey>("temperature");
   // 目前圖層同步到 URL（?layer=wind）：載入時讀取一次，之後每次切換以 replaceState 寫回。
@@ -140,12 +144,32 @@ export default function Home() {
       setError(err instanceof Error ? err.message : "載入失敗");
     } finally {
       setLoading(false);
+      setLastLoadedAt(Date.now());
     }
   }, []);
 
   useEffect(() => {
     loadWeather();
   }, [loadWeather]);
+
+  // 每 10 分鐘自動重抓；頁面隱藏時暫停，回到頁面時若已過期立即抓。
+  useEffect(() => {
+    if (lastLoadedAt === null) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      const wait = lastLoadedAt + REFRESH_MS - Date.now();
+      if (wait <= 0) loadWeather();
+      else timer = setTimeout(loadWeather, wait);
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
+  }, [lastLoadedAt, loadWeather]);
 
   // 開啟颱風圖層時抓取官方分析與預報路徑。
   useEffect(() => {
@@ -390,7 +414,13 @@ export default function Home() {
       {/* 底部置中：dock（桌機）——更新時間 + 時間軸／圖例 */}
       {meta && (
         <div className="absolute bottom-4 left-1/2 z-[900] hidden max-w-[calc(100vw-200px)] -translate-x-1/2 md:block">
-          <BottomDock updatedAt={meta.updatedAt} onRefresh={loadWeather} refreshing={loading}>
+          <BottomDock
+            updatedAt={meta.updatedAt}
+            nextUpdateAt={lastLoadedAt === null ? null : lastLoadedAt + REFRESH_MS}
+            onRefresh={loadWeather}
+            refreshing={loading}
+            error={error}
+          >
             {timelineSlot}
             {mode === "wind" && windGrid && <WindRunBadge grid={windGrid} />}
             <WeatherLegend mode={mode} bare wide={!timelineSlot} />
