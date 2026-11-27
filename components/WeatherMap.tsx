@@ -44,6 +44,16 @@ import InterpolatedField from "./InterpolatedField";
 import CrosshairReadout from "./CrosshairReadout";
 import WindParticleLayer, { type WindGrid } from "./WindParticleLayer";
 
+// Popup 自動平移時避開浮在地圖上的介面：上方特報 pill、桌機右側 rail 與底部 dock、
+// 手機底部控制堆疊。本模組只在瀏覽器載入（ssr:false）。
+{
+  const desktop = window.matchMedia("(min-width: 768px)").matches;
+  L.Popup.mergeOptions({
+    autoPanPaddingTopLeft: L.point(desktop ? 16 : 8, desktop ? 72 : 64),
+    autoPanPaddingBottomRight: L.point(desktop ? 84 : 8, desktop ? 96 : 240),
+  });
+}
+
 // 台灣本島 + 離島的初始視角範圍。
 const TAIWAN_BOUNDS = L.latLngBounds([21.7, 118.0], [25.5, 122.2]);
 const MAP_LIMITS = L.latLngBounds([19.5, 116.0], [27.8, 124.8]);

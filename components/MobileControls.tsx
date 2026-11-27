@@ -105,7 +105,14 @@ export default function MobileControls({
 
         {/* 色階條（常駐，跟著目前圖層變化） */}
         <div className="pointer-events-auto flex justify-center">
-          <WeatherLegend mode={mode} />
+          {mode === "typhoon" ? (
+            // 颱風圖例在手機改用精簡橫排，避免遮住南台灣。
+            <div className="glass px-3 py-2">
+              <WeatherLegend mode={mode} bare />
+            </div>
+          ) : (
+            <WeatherLegend mode={mode} />
+          )}
         </div>
 
         {/* 圖層列：桌機 icon rail 的手機版，橫向可捲動 */}

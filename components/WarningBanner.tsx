@@ -143,7 +143,7 @@ export default function WarningBanner() {
       </button>
 
       {open && (
-        <div className="glass absolute top-full mt-2 w-[92vw] max-md:left-1/2 max-md:-translate-x-1/2 md:right-1/2 md:w-[min(400px,calc(50vw-300px))] md:translate-x-[56px]">
+        <div className="glass absolute top-full mt-2 w-[92vw] max-md:left-1/2 max-md:-translate-x-1/2 md:right-1/2 md:w-[clamp(260px,calc(50vw-340px),400px)] md:-translate-x-5">
           <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
             <span className="text-[11px] text-gray-400">來源：NCDR CAP · 中央氣象署</span>
             <button

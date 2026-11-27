@@ -130,10 +130,11 @@ export default function CrosshairReadout({
     };
 
     map.on("mousemove", onMove);
-    map.on("mouseout", onOut);
+    // 開啟 popup 或游標離開地圖時隱藏。
+    map.on("mouseout popupopen", onOut);
     return () => {
       map.off("mousemove", onMove);
-      map.off("mouseout", onOut);
+      map.off("mouseout popupopen", onOut);
       if (raf) cancelAnimationFrame(raf);
       root.remove();
     };

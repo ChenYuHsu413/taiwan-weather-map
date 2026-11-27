@@ -168,7 +168,7 @@ function Cell({
 export default function WeatherStationPopup({ p }: { p: StationProperties }) {
   const wx = weatherKind(p.weather);
   return (
-    <div className="w-[190px] space-y-2">
+    <div className="w-[206px] space-y-2">
       <div>
         <div className="text-sm font-bold text-white">{p.stationName}</div>
         <div className="text-[11px] text-gray-400">

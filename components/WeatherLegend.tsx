@@ -97,7 +97,7 @@ function TyphoonLegend({ variant }: { variant: Variant }) {
 
   if (variant.bare) {
     return (
-      <div className="flex max-w-[300px] flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-300">
+      <div className="flex max-w-[380px] flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-300">
         {items}
         {cats}
       </div>
