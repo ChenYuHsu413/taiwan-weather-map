@@ -2,14 +2,15 @@
 
 import { useState } from "react";
 import { Info, LocateFixed, RefreshCw, Settings, X } from "lucide-react";
-import type { LayerKey, WeatherApiResponse } from "@/lib/types";
+import type { LayerKey, Typhoon, WeatherApiResponse } from "@/lib/types";
 import type { ThemePref } from "@/lib/theme";
-import { MODES, THEME_OPTIONS } from "@/components/WeatherLayerControl";
+import { MODES, SettingsPanel } from "@/components/WeatherLayerControl";
 import WeatherSummaryPanel from "@/components/WeatherSummaryPanel";
 import WeatherLegend from "@/components/WeatherLegend";
 
 interface Props {
   meta: WeatherApiResponse;
+  typhoons: Typhoon[] | null;
   mode: LayerKey;
   onModeChange: (m: LayerKey) => void;
   basemap: "dark" | "osm";
@@ -33,6 +34,7 @@ interface Props {
 // 設計原則：地圖優先，控制項收進底部列與可召喚的 bottom sheet。
 export default function MobileControls({
   meta,
+  typhoons,
   mode,
   onModeChange,
   basemap,
@@ -114,7 +116,7 @@ export default function MobileControls({
             className="relative mb-4"
             onClick={(e) => e.stopPropagation()}
           >
-            <WeatherSummaryPanel meta={meta} />
+            <WeatherSummaryPanel meta={meta} mode={mode} typhoons={typhoons} collapsible={false} />
             <CloseX onClick={close} />
           </div>
         </Backdrop>
@@ -138,70 +140,19 @@ export default function MobileControls({
               </button>
             </div>
 
-            <ToggleRow
-              checked={showCounties}
-              onChange={onToggleCounties}
-              label="縣市界線"
+            <SettingsPanel
+              mode={mode}
+              basemap={basemap}
+              onBasemapChange={onBasemapChange}
+              showCounties={showCounties}
+              onToggleCounties={onToggleCounties}
+              showWindStations={showWindStations}
+              onToggleWindStations={onToggleWindStations}
+              showTempLabels={showTempLabels}
+              onToggleTempLabels={onToggleTempLabels}
+              themePref={themePref}
+              onThemePrefChange={onThemePrefChange}
             />
-            {mode === "wind" && (
-              <ToggleRow
-                checked={showWindStations}
-                onChange={onToggleWindStations}
-                label="風場測站箭頭"
-              />
-            )}
-            {mode === "temperature" && (
-              <ToggleRow
-                checked={showTempLabels}
-                onChange={onToggleTempLabels}
-                label="氣溫數字標籤"
-              />
-            )}
-
-            <div className="mt-3 border-t border-white/10 pt-3">
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                底圖
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                {(
-                  [
-                    { key: "dark", label: "深色" },
-                    { key: "osm", label: "街道圖" },
-                  ] as const
-                ).map((b) => (
-                  <button
-                    key={b.key}
-                    onClick={() => onBasemapChange(b.key)}
-                    className={`rounded-md px-3 py-2 text-sm transition ${
-                      basemap === b.key
-                        ? "is-active"
-                        : "bg-white/5 text-gray-200"
-                    }`}
-                  >
-                    {b.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-3 border-t border-white/10 pt-3">
-              <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                主題
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {THEME_OPTIONS.map((o) => (
-                  <button
-                    key={o.key}
-                    onClick={() => onThemePrefChange(o.key)}
-                    className={`rounded-md px-3 py-2 text-sm transition ${
-                      themePref === o.key ? "is-active" : "bg-white/5 text-gray-200"
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-            </div>
 
             <button
               onClick={onLocate}
@@ -240,28 +191,6 @@ function SquareBtn({
     >
       {children}
     </button>
-  );
-}
-
-function ToggleRow({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  label: string;
-}) {
-  return (
-    <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-md bg-white/5 px-3 py-2.5 text-sm text-gray-200">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        className="h-4 w-4 accent-[var(--accent)]"
-      />
-      {label}
-    </label>
   );
 }
 

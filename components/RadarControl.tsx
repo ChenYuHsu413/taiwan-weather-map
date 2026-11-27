@@ -17,6 +17,7 @@ interface Props {
 
 /**
  * 雷達回波動畫的時間軸控制列：圓形播放鈕 + 帶影格刻度的進度軌 + 相對時間。
+ * 不含定位與外框，由外層（桌機 dock／手機底部堆疊）決定位置。
  */
 export default function RadarControl({
   frames,
@@ -39,7 +40,7 @@ export default function RadarControl({
   const relative = minsAgo <= 0 ? "現在" : `−${minsAgo} 分`;
 
   return (
-    <div className="glass absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,440px)] -translate-x-1/2 items-center gap-3.5 px-4 py-3 md:bottom-20">
+    <div className="flex w-full min-w-0 items-center gap-3.5">
       <button
         onClick={onTogglePlay}
         className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-slate-950 shadow-md transition hover:brightness-110 active:scale-95"

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import {
   CloudRain,
   CloudSun,
@@ -7,6 +8,7 @@ import {
   LocateFixed,
   MapPin,
   Radar,
+  Settings,
   Thermometer,
   Tornado,
   Wind,
@@ -32,9 +34,8 @@ export const THEME_OPTIONS: { key: ThemePref; label: string }[] = [
   { key: "warm", label: "暖" },
 ];
 
-interface Props {
+export interface SettingsProps {
   mode: LayerKey;
-  onModeChange: (m: LayerKey) => void;
   basemap: "dark" | "osm";
   onBasemapChange: (b: "dark" | "osm") => void;
   showCounties: boolean;
@@ -43,139 +44,187 @@ interface Props {
   onToggleWindStations: (v: boolean) => void;
   showTempLabels: boolean;
   onToggleTempLabels: (v: boolean) => void;
-  onLocate: () => void;
-  locating: boolean;
   themePref: ThemePref;
   onThemePrefChange: (p: ThemePref) => void;
 }
 
-export default function WeatherLayerControl({
-  mode,
-  onModeChange,
-  basemap,
-  onBasemapChange,
-  showCounties,
-  onToggleCounties,
-  showWindStations,
-  onToggleWindStations,
-  showTempLabels,
-  onToggleTempLabels,
-  onLocate,
-  locating,
-  themePref,
-  onThemePrefChange,
-}: Props) {
+function Toggle({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  label: string;
+}) {
   return (
-    <div className="glass pointer-events-auto w-56 p-3">
-      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-        圖層
+    <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-2 text-sm text-gray-200 hover:bg-white/5">
+      {label}
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 accent-[var(--accent)]"
+      />
+    </label>
+  );
+}
+
+function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { key: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <div className="flex gap-1 rounded-lg bg-white/[0.04] p-1">
+      {options.map((o) => (
+        <button
+          key={o.key}
+          onClick={() => onChange(o.key)}
+          className={`flex-1 rounded-md px-2 py-1.5 text-sm transition ${
+            value === o.key ? "is-active" : "text-gray-300 hover:bg-white/5"
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const BASEMAP_OPTIONS = [
+  { key: "dark", label: "深色" },
+  { key: "osm", label: "街道圖" },
+] as const;
+
+/** 地圖設定內容：桌機放在 rail 的 popover，手機放在 bottom sheet。 */
+export function SettingsPanel(p: SettingsProps) {
+  return (
+    <div className="space-y-3">
+      <div>
+        <Toggle checked={p.showCounties} onChange={p.onToggleCounties} label="縣市界線" />
+        {p.mode === "wind" && (
+          <Toggle checked={p.showWindStations} onChange={p.onToggleWindStations} label="風場測站箭頭" />
+        )}
+        {p.mode === "temperature" && (
+          <Toggle checked={p.showTempLabels} onChange={p.onToggleTempLabels} label="氣溫數字標籤" />
+        )}
       </div>
-      <div className="grid grid-cols-1 gap-1">
+      <div>
+        <div className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-gray-400">底圖</div>
+        <Segmented options={BASEMAP_OPTIONS} value={p.basemap} onChange={p.onBasemapChange} />
+      </div>
+      <div>
+        <div className="mb-1.5 px-1 text-[11px] font-medium uppercase tracking-wider text-gray-400">主題色</div>
+        <Segmented options={THEME_OPTIONS} value={p.themePref} onChange={p.onThemePrefChange} />
+      </div>
+    </div>
+  );
+}
+
+function RailButton({
+  label,
+  active,
+  onClick,
+  children,
+  disabled,
+}: {
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      aria-pressed={active}
+      className={`group relative grid h-10 w-10 shrink-0 place-items-center rounded-[10px] transition disabled:opacity-50 ${
+        active ? "is-active" : "text-gray-300 hover:bg-white/10 hover:text-white"
+      }`}
+    >
+      {children}
+      <span className="pointer-events-none absolute right-full top-1/2 mr-3 -translate-y-1/2 whitespace-nowrap rounded-md border border-white/10 bg-slate-950/90 px-2 py-1 text-xs text-gray-100 opacity-0 shadow-panel transition-opacity group-hover:opacity-100">
+        {label}
+      </span>
+    </button>
+  );
+}
+
+interface Props extends SettingsProps {
+  onModeChange: (m: LayerKey) => void;
+  onLocate: () => void;
+  locating: boolean;
+  locateMsg: string | null;
+}
+
+/** 桌機右側窄 icon rail：圖層切換 + 底部設定 popover 與定位。 */
+export default function WeatherLayerControl(props: Props) {
+  const { mode, onModeChange, onLocate, locating, locateMsg } = props;
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  // 點擊外部或按 Esc 關閉 popover。
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setSettingsOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSettingsOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [settingsOpen]);
+
+  return (
+    <div className="glass hud pointer-events-auto flex flex-col items-center gap-1 p-1.5">
+      {/* 不設 overflow：tooltip 需溢出到 rail 左側（rail 約 470px 高，桌機矮視窗 640px 仍放得下）。 */}
+      <div className="flex flex-col items-center gap-1">
         {MODES.map((m) => (
-          <button
+          <RailButton
             key={m.key}
+            label={m.label}
+            active={mode === m.key}
             onClick={() => onModeChange(m.key)}
-            className={`flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm transition ${
-              mode === m.key
-                ? "is-active"
-                : "bg-white/5 text-gray-200 hover:bg-white/10"
-            }`}
           >
-            <m.Icon size={16} strokeWidth={1.75} />
-            <span>{m.label}</span>
-          </button>
+            <m.Icon size={18} strokeWidth={1.75} />
+          </RailButton>
         ))}
       </div>
 
-      <label className="mt-3 flex cursor-pointer items-center gap-2 rounded-md bg-white/5 px-3 py-2 text-sm text-gray-200 hover:bg-white/10">
-        <input
-          type="checkbox"
-          checked={showCounties}
-          onChange={(e) => onToggleCounties(e.target.checked)}
-          className="accent-[var(--accent)]"
-        />
-        縣市界線
-      </label>
+      <div className="my-1 h-px w-7 shrink-0 bg-white/10" />
 
-      {mode === "wind" && (
-        <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-md bg-white/5 px-3 py-2 text-sm text-gray-200 hover:bg-white/10">
-          <input
-            type="checkbox"
-            checked={showWindStations}
-            onChange={(e) => onToggleWindStations(e.target.checked)}
-            className="accent-[var(--accent)]"
-          />
-          風場測站箭頭
-        </label>
-      )}
-
-      {mode === "temperature" && (
-        <label className="mt-2 flex cursor-pointer items-center gap-2 rounded-md bg-white/5 px-3 py-2 text-sm text-gray-200 hover:bg-white/10">
-          <input
-            type="checkbox"
-            checked={showTempLabels}
-            onChange={(e) => onToggleTempLabels(e.target.checked)}
-            className="accent-[var(--accent)]"
-          />
-          氣溫數字標籤
-        </label>
-      )}
-
-      <div className="mt-3 border-t border-white/10 pt-3">
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-          底圖
-        </div>
-        <div className="grid grid-cols-2 gap-1">
-          {(
-            [
-              { key: "dark", label: "深色" },
-              { key: "osm", label: "街道圖" },
-            ] as const
-          ).map((b) => (
-            <button
-              key={b.key}
-              onClick={() => onBasemapChange(b.key)}
-              className={`rounded-md px-3 py-1.5 text-sm transition ${
-                basemap === b.key
-                  ? "is-active"
-                  : "bg-white/5 text-gray-200 hover:bg-white/10"
-              }`}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
+      <div ref={wrapRef} className="relative">
+        <RailButton label="設定" active={settingsOpen} onClick={() => setSettingsOpen((v) => !v)}>
+          <Settings size={18} strokeWidth={1.75} />
+        </RailButton>
+        {settingsOpen && (
+          <div className="glass absolute bottom-0 right-full mr-3 w-60 p-3">
+            <div className="mb-2 px-1 text-sm font-semibold text-white">地圖設定</div>
+            <SettingsPanel {...props} />
+          </div>
+        )}
       </div>
 
-      <div className="mt-3 border-t border-white/10 pt-3">
-        <div className="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-          主題
-        </div>
-        <div className="grid grid-cols-3 gap-1">
-          {THEME_OPTIONS.map((o) => (
-            <button
-              key={o.key}
-              onClick={() => onThemePrefChange(o.key)}
-              className={`rounded-md px-2 py-1.5 text-sm transition ${
-                themePref === o.key
-                  ? "is-active"
-                  : "bg-white/5 text-gray-200 hover:bg-white/10"
-              }`}
-            >
-              {o.label}
-            </button>
-          ))}
-        </div>
+      <div className="relative">
+        <RailButton label={locating ? "定位中…" : "定位我的位置"} onClick={onLocate} disabled={locating}>
+          <LocateFixed size={18} strokeWidth={1.75} className={locating ? "animate-pulse" : ""} />
+        </RailButton>
+        {locateMsg && (
+          <div className="glass absolute bottom-0 right-full mr-3 w-56 px-3 py-2 text-xs text-amber-200">
+            {locateMsg}
+          </div>
+        )}
       </div>
-
-      <button
-        onClick={onLocate}
-        disabled={locating}
-        className="mt-3 flex w-full items-center justify-center gap-2 rounded-md bg-emerald-600/90 px-3 py-2 text-sm text-white transition hover:bg-emerald-600 disabled:opacity-60"
-      >
-        <LocateFixed size={16} strokeWidth={1.75} />
-        {locating ? "定位中…" : "定位我的位置"}
-      </button>
     </div>
   );
 }

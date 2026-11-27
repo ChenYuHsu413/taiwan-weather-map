@@ -41,7 +41,7 @@ import {
 import { ALL_WEATHER_KINDS, weatherKind, type WeatherKind } from "@/lib/weather-icons";
 import WeatherStationPopup from "./WeatherStationPopup";
 import InterpolatedField from "./InterpolatedField";
-import WindParticleLayer from "./WindParticleLayer";
+import WindParticleLayer, { type WindGrid } from "./WindParticleLayer";
 
 // 台灣本島 + 離島的初始視角範圍。
 const TAIWAN_BOUNDS = L.latLngBounds([21.7, 118.0], [25.5, 122.2]);
@@ -69,6 +69,7 @@ interface Props {
   typhoonTime: number | null; // 時間軸目前時刻（unix ms）；null＝顯示目前中心
   userLocation: UserLoc | null;
   onCountyDetected?: (county: string | null) => void;
+  onWindGrid?: (grid: WindGrid | null) => void;
 }
 
 // 深色底圖用 Esri World Dark Gray Base（免 API key；CARTO 自 2026/8 起 raster 圖磚需帶 key，否則加浮水印）。
@@ -711,6 +712,7 @@ export default function WeatherMap({
   typhoonTime,
   userLocation,
   onCountyDetected,
+  onWindGrid,
 }: Props) {
   const [counties, setCounties] = useState<FeatureCollection | null>(null);
   const [userCounty, setUserCounty] = useState<string | null>(null);
@@ -785,7 +787,7 @@ export default function WeatherMap({
         <InterpolatedField features={features} counties={counties} kind={mode} />
       )}
 
-      {mode === "wind" && <WindParticleLayer features={features} />}
+      {mode === "wind" && <WindParticleLayer features={features} onGridChange={onWindGrid} />}
 
       {showCounties && counties && (
         <CountyLayer counties={counties} highlight={userCounty} />
@@ -869,17 +871,26 @@ function aggregateTempByCounty(features: WeatherFeature[]): CountyTemp[] {
   }));
 }
 
+// 氣溫標籤尺寸（px）；碰撞處理也用這組數字。
+const TEMP_PILL = { w: 40, h: 18 };
+const TEMP_PILL_BIG = { w: 54, h: 24 };
+
+/** 氣溫 pill 標籤 HTML：深色半透明底 + 依溫度上色的小圓點 + 白色等寬數字。 */
+function tempPillHtml(temp: number | null, big: boolean): string {
+  const text = temp === null ? "–" : `${Math.round(temp)}°`;
+  return (
+    `<div class="temp-label${big ? " temp-label-big" : ""}">` +
+    `<i style="background:${temperatureColor(temp)}"></i>${text}</div>`
+  );
+}
+
 /** 縣市平均氣溫的大標籤 icon。 */
 function bigTempLabelIcon(temp: number): L.DivIcon {
-  const color = temperatureColor(temp);
-  const html = `<div class="temp-label temp-label-big" style="background:${color}">${Math.round(
-    temp
-  )}°</div>`;
   return L.divIcon({
     className: "temp-label-wrap",
-    html,
-    iconSize: [48, 30],
-    iconAnchor: [24, 15],
+    html: tempPillHtml(temp, true),
+    iconSize: [TEMP_PILL_BIG.w, TEMP_PILL_BIG.h],
+    iconAnchor: [TEMP_PILL_BIG.w / 2, TEMP_PILL_BIG.h / 2],
   });
 }
 
@@ -938,8 +949,8 @@ function TemperatureLayer({ features }: { features: WeatherFeature[] }) {
       dropOverlapping(
         aggregateTempByCounty(features).sort((a, b) => b.count - a.count),
         (a) => map.project([a.lat, a.lng], zoom),
-        48,
-        30
+        TEMP_PILL_BIG.w,
+        TEMP_PILL_BIG.h
       ),
     [features, map, zoom]
   );
@@ -956,8 +967,8 @@ function TemperatureLayer({ features }: { features: WeatherFeature[] }) {
                 Number(b.properties.temperature === null)
             ),
             (f) => map.project([f.geometry.coordinates[1], f.geometry.coordinates[0]], zoom),
-            32,
-            18
+            TEMP_PILL.w,
+            TEMP_PILL.h
           ),
     [features, map, zoom]
   );
@@ -1152,16 +1163,13 @@ function WeatherConditionLayer({ features }: { features: WeatherFeature[] }) {
   );
 }
 
-/** 產生氣溫數字標籤 divIcon：底色依溫度區間，數字白字加深色外框以確保各底色皆可讀。 */
+/** 測站氣溫標籤 divIcon。 */
 function tempLabelIcon(temp: number | null): L.DivIcon {
-  const color = temperatureColor(temp);
-  const text = temp === null ? "–" : `${Math.round(temp)}°`;
-  const html = `<div class="temp-label" style="background:${color}">${text}</div>`;
   return L.divIcon({
     className: "temp-label-wrap",
-    html,
-    iconSize: [32, 18],
-    iconAnchor: [16, 9],
+    html: tempPillHtml(temp, false),
+    iconSize: [TEMP_PILL.w, TEMP_PILL.h],
+    iconAnchor: [TEMP_PILL.w / 2, TEMP_PILL.h / 2],
   });
 }
 

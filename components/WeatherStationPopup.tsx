@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  CloudRain,
+  Compass,
+  Droplets,
+  Gauge,
+  Sun,
+  Wind,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import type { StationProperties } from "@/lib/types";
+import { weatherKind } from "@/lib/weather-icons";
 
 interface HistoryRow {
   observedAt: string | null;
@@ -58,14 +69,14 @@ function TempChart({ points }: { points: TempPoint[] }) {
 
   return (
     <svg width={CHART_W} height={CHART_H} className="block">
-      <path d={d} fill="none" stroke="#fb923c" strokeWidth={1.5} />
-      <text x={padX} y={9} fontSize={9} fill="#9ca3af">
+      <path d={d} fill="none" strokeWidth={1.5} style={{ stroke: "var(--accent)" }} />
+      <text x={padX} y={9} fontSize={9} fill="#9ca3af" fontFamily="var(--font-mono)">
         最高 {vMax.toFixed(1)}° · 最低 {vMin.toFixed(1)}°
       </text>
-      <text x={padX} y={CHART_H - 2} fontSize={9} fill="#6b7280">
+      <text x={padX} y={CHART_H - 2} fontSize={9} fill="#6b7280" fontFamily="var(--font-mono)">
         {fmtHour(t0)}
       </text>
-      <text x={CHART_W - padX} y={CHART_H - 2} fontSize={9} fill="#6b7280" textAnchor="end">
+      <text x={CHART_W - padX} y={CHART_H - 2} fontSize={9} fill="#6b7280" textAnchor="end" fontFamily="var(--font-mono)">
         {fmtHour(t1)}
       </text>
     </svg>
@@ -127,49 +138,66 @@ function fmtTime(iso: string | null): string {
   });
 }
 
-function Row({
+function Cell({
+  Icon,
   label,
   value,
   unit,
 }: {
+  Icon: LucideIcon;
   label: string;
   value: number | string | null;
   unit?: string;
 }) {
   return (
-    <div className="flex justify-between gap-4 text-xs">
-      <span className="text-gray-400">{label}</span>
-      <span className="font-medium text-gray-100">
-        {value === null || value === undefined || value === ""
-          ? "—"
-          : `${value}${unit ?? ""}`}
-      </span>
+    <div className="flex items-center gap-1.5 rounded-md bg-white/[0.04] px-2 py-1">
+      <Icon size={13} strokeWidth={1.75} className="shrink-0 text-gray-400" />
+      <div className="min-w-0 leading-tight">
+        <div className="text-[10px] text-gray-400">{label}</div>
+        <div className="num truncate text-xs font-semibold text-gray-100">
+          {value === null || value === "" ? "—" : value}
+          {value !== null && value !== "" && unit && (
+            <span className="ml-0.5 font-normal text-gray-400">{unit}</span>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
 
 export default function WeatherStationPopup({ p }: { p: StationProperties }) {
+  const wx = weatherKind(p.weather);
   return (
-    <div className="min-w-[190px] space-y-1.5">
+    <div className="w-[190px] space-y-2">
       <div>
         <div className="text-sm font-bold text-white">{p.stationName}</div>
         <div className="text-[11px] text-gray-400">
           {[p.county, p.town].filter(Boolean).join(" / ") || "—"}
-        </div>
-        <div className="text-[11px] text-gray-500">
-          觀測 {fmtTime(p.observedAt)}
+          <span className="num ml-1.5 text-gray-500">{fmtTime(p.observedAt)}</span>
         </div>
       </div>
-      <div className="space-y-1 border-t border-white/10 pt-1.5">
-        <Row label="氣溫" value={p.temperature} unit=" °C" />
-        <Row label="相對濕度" value={p.humidity} unit=" %" />
-        <Row label="測站氣壓" value={p.pressure} unit=" hPa" />
-        <Row label="風速" value={p.windSpeed} unit=" m/s" />
-        <Row label="風向" value={p.windDirection} unit="°" />
-        <Row label="最大瞬間風" value={p.gustSpeed} unit=" m/s" />
-        <Row label="雨量" value={p.precipitation} unit=" mm" />
-        {p.uvi !== null && <Row label="紫外線指數" value={p.uvi} />}
-        {p.weather && <Row label="天氣現象" value={p.weather} />}
+
+      <div className="flex items-center justify-between">
+        <div className="flex items-baseline gap-0.5">
+          <span className="num text-3xl font-semibold leading-none text-white">
+            {p.temperature === null ? "—" : p.temperature.toFixed(1)}
+          </span>
+          <span className="text-sm text-gray-400">°C</span>
+        </div>
+        <div className="flex flex-col items-end gap-0.5">
+          <wx.Icon size={22} strokeWidth={1.75} color={wx.color} />
+          {p.weather && <span className="text-[10px] text-gray-400">{p.weather}</span>}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-1">
+        <Cell Icon={Droplets} label="濕度" value={p.humidity} unit="%" />
+        <Cell Icon={Gauge} label="氣壓" value={p.pressure} unit="hPa" />
+        <Cell Icon={Wind} label="風速" value={p.windSpeed} unit="m/s" />
+        <Cell Icon={Compass} label="風向" value={p.windDirection} unit="°" />
+        <Cell Icon={Zap} label="陣風" value={p.gustSpeed} unit="m/s" />
+        <Cell Icon={CloudRain} label="雨量" value={p.precipitation} unit="mm" />
+        {p.uvi !== null && <Cell Icon={Sun} label="紫外線" value={p.uvi} />}
       </div>
       <TempHistory stationId={p.stationId} />
     </div>

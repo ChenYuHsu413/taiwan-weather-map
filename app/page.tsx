@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { RefreshCw, Tornado, TriangleAlert } from "lucide-react";
+import { Tornado, TriangleAlert } from "lucide-react";
 import type {
   LayerKey,
   Typhoon,
@@ -17,6 +17,8 @@ import WarningBanner from "@/components/WarningBanner";
 import MobileControls from "@/components/MobileControls";
 import RadarControl from "@/components/RadarControl";
 import TyphoonTimeline from "@/components/TyphoonTimeline";
+import BottomDock from "@/components/BottomDock";
+import { WindRunBadge, type WindGrid } from "@/components/WindRunBadge";
 import { loadThemePref, saveThemePref, useAccentTheme } from "@/components/useAccentTheme";
 import type { ThemePref } from "@/lib/theme";
 
@@ -196,6 +198,50 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [typhoonPlaying, typhoonTimeline]);
 
+  // 風場格點（由風場圖層載入後回報），供 dock 顯示資料來源。
+  const [windGrid, setWindGrid] = useState<WindGrid | null>(null);
+
+  // 時間軸區塊：雷達／颱風圖層才有；無颱風時顯示提示。
+  let timelineSlot: React.ReactNode = null;
+  if (showRadar && radarData) {
+    timelineSlot = (
+      <div className="w-[min(380px,80vw)]">
+        <RadarControl
+          frames={radarData.frames}
+          idx={radarIdx}
+          playing={radarPlaying}
+          onTogglePlay={() => setRadarPlaying((p) => !p)}
+          onSeek={(i) => {
+            setRadarPlaying(false);
+            setRadarIdx(i);
+          }}
+        />
+      </div>
+    );
+  } else if (showTyphoon && typhoonTimeline && typhoonTime !== null) {
+    timelineSlot = (
+      <div className="w-[min(400px,80vw)]">
+        <TyphoonTimeline
+          timeline={typhoonTimeline}
+          time={typhoonTime}
+          playing={typhoonPlaying}
+          onTogglePlay={() => setTyphoonPlaying((p) => !p)}
+          onSeek={(t) => {
+            setTyphoonPlaying(false);
+            setTyphoonTime(t);
+          }}
+        />
+      </div>
+    );
+  } else if (showTyphoon && typhoonLoaded) {
+    timelineSlot = (
+      <div className="flex items-center gap-2 whitespace-nowrap text-sm text-gray-300">
+        <Tornado size={16} strokeWidth={1.75} className="text-accent" />
+        目前中央氣象署無正在追蹤的颱風
+      </div>
+    );
+  }
+
   const handleLocate = useCallback(() => {
     if (!("geolocation" in navigator)) {
       setLocateMsg("此瀏覽器不支援定位功能");
@@ -248,19 +294,20 @@ export default function Home() {
             typhoons={showTyphoon ? typhoons : null}
             typhoonTime={showTyphoon ? typhoonTime : null}
             userLocation={userLocation}
+            onWindGrid={setWindGrid}
           />
         )}
       </div>
 
       {/* 載入 / 錯誤覆蓋層 */}
-      {loading && (
+      {loading && !meta && (
         <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-gray-950/70">
           <div className="glass px-6 py-4 text-gray-200">
             正在取得中央氣象署即時資料…
           </div>
         </div>
       )}
-      {error && !loading && (
+      {error && !loading && !meta && (
         <div className="absolute inset-0 z-[1000] flex items-center justify-center bg-gray-950/70">
           <div className="glass max-w-sm px-6 py-5 text-center">
             <TriangleAlert size={28} strokeWidth={1.75} className="mx-auto mb-2 text-amber-300" />
@@ -278,100 +325,54 @@ export default function Home() {
         </div>
       )}
 
-      {/* 頂部中央：天氣特報橫幅（NCDR CAP 爬蟲成果） */}
-      <div className="pointer-events-none absolute left-1/2 top-4 z-[900] flex -translate-x-1/2 justify-center">
+      {/* 頂部中央：天氣特報 pill（NCDR CAP 爬蟲成果） */}
+      <div className="pointer-events-none absolute left-1/2 top-4 z-[950] flex -translate-x-1/2 justify-center">
         <WarningBanner />
       </div>
 
-      {/* 左上：摘要面板（桌機） */}
+      {/* 左上：摘要卡（桌機），可收合成 pill */}
       {meta && (
-        <div className="absolute left-4 top-4 z-[900] hidden flex-col gap-3 md:flex">
-          <WeatherSummaryPanel meta={meta} />
+        <div className="absolute left-4 top-4 z-[900] hidden md:block">
+          <WeatherSummaryPanel meta={meta} mode={mode} typhoons={showTyphoon ? typhoons : null} />
         </div>
       )}
 
-      {/* 右側（桌機）：上方圖層控制、下方圖例同一欄排列；視窗過矮時圖層面板捲動，不與圖例重疊 */}
-      <div className="pointer-events-none absolute bottom-4 right-4 top-4 z-[900] hidden flex-col items-end justify-between gap-3 md:flex">
-        <div className="pointer-events-auto flex min-h-0 flex-col items-end gap-3 overflow-y-auto overscroll-contain">
-          <WeatherLayerControl
-            mode={mode}
-            onModeChange={setMode}
-            basemap={basemap}
-            onBasemapChange={setBasemap}
-            showCounties={showCounties}
-            onToggleCounties={setShowCounties}
-            showWindStations={showWindStations}
-            onToggleWindStations={setShowWindStations}
-            showTempLabels={showTempLabels}
-            onToggleTempLabels={setShowTempLabels}
-            onLocate={handleLocate}
-            locating={locating}
-            themePref={themePref}
-            onThemePrefChange={changeThemePref}
-          />
-          {locateMsg && !userLocation && (
-            <div className="pointer-events-auto max-w-[224px] shrink-0 rounded-md bg-amber-500/20 px-3 py-2 text-xs text-amber-200">
-              {locateMsg}
-            </div>
-          )}
-        </div>
-        <div className="pointer-events-auto shrink-0">
-          <WeatherLegend mode={mode} />
-        </div>
+      {/* 右側：圖層 icon rail（桌機） */}
+      <div className="absolute right-4 top-4 z-[900] hidden md:block">
+        <WeatherLayerControl
+          mode={mode}
+          onModeChange={setMode}
+          basemap={basemap}
+          onBasemapChange={setBasemap}
+          showCounties={showCounties}
+          onToggleCounties={setShowCounties}
+          showWindStations={showWindStations}
+          onToggleWindStations={setShowWindStations}
+          showTempLabels={showTempLabels}
+          onToggleTempLabels={setShowTempLabels}
+          onLocate={handleLocate}
+          locating={locating}
+          locateMsg={userLocation ? null : locateMsg}
+          themePref={themePref}
+          onThemePrefChange={changeThemePref}
+        />
       </div>
 
-      {/* 颱風時間軸：有颱風時顯示可播放時間軸；無颱風時提示 */}
-      {showTyphoon && typhoonTimeline && typhoonTime !== null && (
-        <TyphoonTimeline
-          timeline={typhoonTimeline}
-          time={typhoonTime}
-          playing={typhoonPlaying}
-          onTogglePlay={() => setTyphoonPlaying((p) => !p)}
-          onSeek={(t) => {
-            setTyphoonPlaying(false);
-            setTyphoonTime(t);
-          }}
-        />
-      )}
-      {showTyphoon && typhoonLoaded && !typhoonTimeline && (
-        <div className="pointer-events-none absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,460px)] -translate-x-1/2 justify-center md:bottom-8">
-          <div className="glass pointer-events-auto flex items-center gap-2 px-4 py-2.5 text-sm text-gray-300">
-            <Tornado size={16} strokeWidth={1.75} className="text-accent" />
-            目前中央氣象署無正在追蹤的颱風
-          </div>
+      {/* 底部置中：dock（桌機）——更新時間 + 時間軸／圖例 */}
+      {meta && (
+        <div className="absolute bottom-4 left-1/2 z-[900] hidden max-w-[calc(100vw-200px)] -translate-x-1/2 md:block">
+          <BottomDock updatedAt={meta.updatedAt} onRefresh={loadWeather} refreshing={loading}>
+            {timelineSlot}
+            {mode === "wind" && windGrid && <WindRunBadge grid={windGrid} />}
+            <WeatherLegend mode={mode} bare wide={!timelineSlot} />
+          </BottomDock>
         </div>
       )}
 
-      {/* 底部中央：雷達動畫播放控制（手機上移，避開底部控制列） */}
-      {showRadar && radarData && (
-        <RadarControl
-          frames={radarData.frames}
-          idx={radarIdx}
-          playing={radarPlaying}
-          onTogglePlay={() => setRadarPlaying((p) => !p)}
-          onSeek={(i) => {
-            setRadarPlaying(false);
-            setRadarIdx(i);
-          }}
-        />
-      )}
-
-      {/* 左下：資料更新時間（桌機） */}
-      {meta && (
-        <div className="glass absolute bottom-4 left-4 z-[900] hidden px-4 py-2 text-xs text-gray-300 md:block">
-          更新於{" "}
-          <span className="num font-semibold text-gray-100">
-            {new Date(meta.updatedAt).toLocaleString("zh-TW", {
-              hour12: false,
-            })}
-          </span>
-          <button
-            onClick={loadWeather}
-            className="ml-3 inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-gray-200 hover:bg-white/20"
-          >
-            <RefreshCw size={12} strokeWidth={2} />
-            重新整理
-          </button>
+      {/* 手機：時間軸／風場標籤堆在底部控制列上方 */}
+      {(timelineSlot || (mode === "wind" && windGrid)) && (
+        <div className="glass pointer-events-auto absolute bottom-[132px] left-1/2 z-[900] w-[min(92vw,460px)] -translate-x-1/2 px-4 py-3 md:hidden">
+          {timelineSlot ?? (windGrid && <WindRunBadge grid={windGrid} />)}
         </div>
       )}
 
@@ -379,6 +380,7 @@ export default function Home() {
       {meta && (
         <MobileControls
           meta={meta}
+          typhoons={showTyphoon ? typhoons : null}
           mode={mode}
           onModeChange={setMode}
           basemap={basemap}

@@ -42,7 +42,7 @@ export default function TyphoonTimeline({
   const nowPct = pos(tCurrent, tMin, tMax);
 
   return (
-    <div className="glass pointer-events-auto absolute bottom-[132px] left-1/2 z-[900] flex w-[min(92vw,480px)] -translate-x-1/2 items-center gap-3.5 px-4 py-3 md:bottom-8">
+    <div className="flex w-full min-w-0 items-center gap-3.5">
       <button
         onClick={onTogglePlay}
         className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-slate-950 shadow-md transition hover:brightness-110 active:scale-95"
@@ -62,7 +62,7 @@ export default function TyphoonTimeline({
 
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
-          <span className="flex items-center gap-1.5 font-medium text-gray-200">
+          <span className="flex min-w-0 items-center gap-1.5 truncate font-medium text-gray-200">
             <Tornado size={14} strokeWidth={1.75} className="text-accent" />
             {primary.name}
             {category && <span className="text-rose-300">{category}</span>}

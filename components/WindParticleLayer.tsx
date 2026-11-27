@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
-import { TriangleAlert } from "lucide-react";
 import type { WeatherFeature } from "@/lib/types";
-import type { GfsWindGrid } from "@/lib/gfs-wind";
+import { isWindGrid, type WindGrid } from "./WindRunBadge";
+
+export type { WindGrid };
 
 interface WindVector {
   lng: number;
@@ -13,49 +14,6 @@ interface WindVector {
   u: number; // eastward m/s
   v: number; // northward m/s
   speed: number;
-}
-
-// /api/wind 回傳 GfsWindGrid 外加快取旗標；直接讀靜態檔時旗標為 undefined。
-type WindGrid = GfsWindGrid & { stale?: boolean; fallback?: string };
-
-// 資料代表時刻超過此時數就提示可能過時。
-const STALE_WARN_HOURS = 12;
-
-function isWindGrid(json: unknown): json is WindGrid {
-  const j = json as Partial<WindGrid> | null;
-  return !!j && !!j.grid && Array.isArray(j.u) && Array.isArray(j.v);
-}
-
-/** 資料代表時刻：優先用 validAt，舊版靜態檔沒有就由 run 推算。 */
-function windValidTime(g: WindGrid): Date {
-  if (g.validAt) return new Date(g.validAt);
-  const { date, cycle, forecastHour } = g.run;
-  return new Date(
-    Date.UTC(
-      Number(date.slice(0, 4)),
-      Number(date.slice(4, 6)) - 1,
-      Number(date.slice(6, 8)),
-      Number(cycle) + forecastHour
-    )
-  );
-}
-
-/** 例：「GFS 09/03 06Z +3h」 */
-function runLabel(g: WindGrid): string {
-  const { date, cycle, forecastHour } = g.run;
-  return `GFS ${date.slice(4, 6)}/${date.slice(6, 8)} ${cycle}Z +${forecastHour}h`;
-}
-
-function fmtLocal(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("zh-TW", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  });
 }
 
 interface Particle {
@@ -135,7 +93,7 @@ function interpolateWind(
   return { u, v, speed: Math.hypot(u, v) };
 }
 
-function interpolateGridWind(
+export function interpolateGridWind(
   lng: number,
   lat: number,
   windGrid: WindGrid | null
@@ -205,8 +163,11 @@ function resizeCanvas(map: L.Map, canvas: HTMLCanvasElement) {
 
 export default function WindParticleLayer({
   features,
+  onGridChange,
 }: {
   features: WeatherFeature[];
+  /** 風場格點載入（或卸載）時通知外層，供 dock 標籤與準星讀數使用。 */
+  onGridChange?: (grid: WindGrid | null) => void;
 }) {
   const map = useMap();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -246,6 +207,11 @@ export default function WindParticleLayer({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    onGridChange?.(windGrid);
+  }, [windGrid, onGridChange]);
+  useEffect(() => () => onGridChange?.(null), [onGridChange]);
 
   useEffect(() => {
     if (!windGrid && vectors.length < 3) return;
@@ -347,30 +313,5 @@ export default function WindParticleLayer({
     };
   }, [map, vectors, windGrid]);
 
-  if (!windGrid) return null;
-
-  const ageHours = (Date.now() - windValidTime(windGrid).getTime()) / 3600 / 1000;
-  const outdated = ageHours > STALE_WARN_HOURS;
-
-  // 圖層角落的小標籤：資料來源 run 與更新時間。手機版避開底部控制列。
-  return (
-    <div className="pointer-events-none absolute bottom-[136px] left-1/2 z-[900] -translate-x-1/2 md:bottom-4">
-      <div
-        className={`whitespace-nowrap rounded-md px-2.5 py-1 text-[11px] shadow backdrop-blur ${
-          outdated ? "bg-amber-500/20 text-amber-200" : "bg-panel text-gray-300"
-        }`}
-        title={`資料時刻 ${fmtLocal(windValidTime(windGrid).toISOString())}`}
-      >
-        <span className="font-semibold text-gray-100">{runLabel(windGrid)}</span>
-        <span className="ml-2">更新 {fmtLocal(windGrid.fetchedAt)}</span>
-        {windGrid.stale && <span className="ml-2 text-amber-300">備援</span>}
-        {outdated && (
-          <span className="ml-2 inline-flex items-center gap-1">
-            <TriangleAlert size={11} strokeWidth={2} />
-            風場資料可能過時
-          </span>
-        )}
-      </div>
-    </div>
-  );
+  return null;
 }
