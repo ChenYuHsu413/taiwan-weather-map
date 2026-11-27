@@ -19,7 +19,7 @@
 
 ## 技術棧
 
-Next.js 14 (App Router) · TypeScript · Tailwind CSS · Leaflet / React Leaflet · turf.js
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS · Leaflet / React Leaflet · turf.js
 
 ## 關於 Windy 風格的實作
 
