@@ -34,7 +34,7 @@ Next.js 14 (App Router) · TypeScript · Tailwind CSS · Leaflet / React Leaflet
 - **雷達動畫**：地圖上的雷達動畫使用 RainViewer 免費 XYZ 圖磚。RainViewer 和底圖同為 Web Mercator，因此比 CWA 靜態 PNG `imageOverlay` 更容易精準對齊；播放控制則透過預載多個 `TileLayer`，切換 opacity 形成回放動畫。
 - **天氣特報爬蟲**：後端爬取 NCDR 民生示警平台的公開 CAP Atom feed（免授權碼），自行解析出中央氣象署的天氣特報、寫入資料庫，前端再以頂部橫幅顯示目前生效中的特報。詳見下方「資料來源與爬蟲」。
 
-需求最早先與 ChatGPT 討論並整理成 [氣象資料網站建議.pdf](氣象資料網站建議.pdf)，再把整理後的 prompt 交給 Claude 進行開發。Claude 開發過程中的原始 prompt 與 agent 回應整理在 [claude-prompts.md](claude-prompts.md)。
+需求最早先與 ChatGPT 討論並整理成 [氣象資料網站建議.pdf](docs/氣象資料網站建議.pdf)，再把整理後的 prompt 交給 Claude 進行開發。Claude 開發過程中的原始 prompt 與 agent 回應整理在 [claude-prompts.md](docs/claude-prompts.md)。
 
 ## 快速開始
 
@@ -54,6 +54,8 @@ npm run dev
 ```
 
 生產環境：`npm run build` 後 `npm run start`。
+
+單元測試：`npm test`（vitest）。[.github/workflows/ci.yml](.github/workflows/ci.yml) 會在 push / PR 時依序跑 lint、`tsc --noEmit`、測試與 build。
 
 ## 環境變數（`.env.local`）
 
