@@ -154,7 +154,8 @@ export default function WarningBanner() {
               <X size={14} strokeWidth={2} />
             </button>
           </div>
-          <div className="max-h-[min(50vh,320px)] space-y-1.5 overflow-y-auto p-2">
+          {/* 手機限制高度，展開時仍停在北台灣上方；內容可捲動。 */}
+          <div className="max-h-[18vh] space-y-1.5 overflow-y-auto p-2 md:max-h-[min(50vh,320px)]">
             {stale && (
               <div className="rounded-md bg-amber-500/10 px-2 py-1 text-[12px] text-amber-300">
                 特報來源暫時無法連線，顯示資料庫中的最後狀態。

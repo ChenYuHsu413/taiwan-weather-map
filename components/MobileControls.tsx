@@ -7,6 +7,7 @@ import type { ThemePref } from "@/lib/theme";
 import { MODES, SettingsPanel } from "@/components/WeatherLayerControl";
 import WeatherSummaryPanel from "@/components/WeatherSummaryPanel";
 import WeatherLegend from "@/components/WeatherLegend";
+import { Countdown } from "@/components/BottomDock";
 
 interface Props {
   meta: WeatherApiResponse;
@@ -26,6 +27,10 @@ interface Props {
   locateMsg: string | null;
   userLocation: { lat: number; lng: number } | null;
   onRefresh: () => void;
+  refreshing: boolean;
+  nextUpdateAt: number | null;
+  /** 雷達／颱風時間軸或風場資料來源，堆在工具列上方。 */
+  timeline: React.ReactNode;
   themePref: ThemePref;
   onThemePrefChange: (p: ThemePref) => void;
 }
@@ -50,6 +55,9 @@ export default function MobileControls({
   locateMsg,
   userLocation,
   onRefresh,
+  refreshing,
+  nextUpdateAt,
+  timeline,
   themePref,
   onThemePrefChange,
 }: Props) {
@@ -58,21 +66,31 @@ export default function MobileControls({
 
   return (
     <div className="md:hidden">
-      {/* 底部控制列：圖層 pills + 工具列 */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[900] flex flex-col gap-2 px-3 pb-6">
-        {/* 工具列：更新時間、摘要、設定 */}
+      {/* 底部控制堆疊（由上而下）：時間軸 → 工具列 → 色階 → 圖層列，彼此不重疊 */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[900] flex flex-col gap-2 px-3 pb-8">
+        {timeline && (
+          <div className="glass pointer-events-auto px-3.5 py-2.5">{timeline}</div>
+        )}
+
+        {/* 工具列：更新時間／下次更新倒數、摘要、設定 */}
         <div className="pointer-events-auto flex items-center justify-between gap-2">
           <button
             onClick={onRefresh}
-            className="glass flex items-center gap-1.5 !rounded-full px-3 py-1.5 text-[11px] text-gray-200"
+            disabled={refreshing}
+            aria-label="重新整理"
+            className="glass flex items-center gap-2 !rounded-full px-3 py-1.5 text-[11px] text-gray-200"
           >
-            <RefreshCw size={12} strokeWidth={2} />
+            <RefreshCw size={12} strokeWidth={2} className={refreshing ? "animate-spin" : ""} />
             <span className="num">
-            {new Date(meta.updatedAt).toLocaleTimeString("zh-TW", {
-              hour: "2-digit",
-              minute: "2-digit",
-              hour12: false,
-            })}
+              {new Date(meta.updatedAt).toLocaleTimeString("zh-TW", {
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: false,
+              })}
+            </span>
+            <span className="text-gray-500">·</span>
+            <span className="text-accent">
+              <Countdown target={nextUpdateAt} />
             </span>
           </button>
           <div className="flex items-center gap-2">
@@ -90,19 +108,18 @@ export default function MobileControls({
           <WeatherLegend mode={mode} />
         </div>
 
-        {/* 圖層切換：橫向可滑 pills */}
-        <div className="glass pointer-events-auto flex gap-2 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {/* 圖層列：桌機 icon rail 的手機版，橫向可捲動 */}
+        <div className="glass pointer-events-auto flex gap-1 overflow-x-auto p-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {MODES.map((m) => (
             <button
               key={m.key}
               onClick={() => onModeChange(m.key)}
-              className={`flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm transition ${
-                mode === m.key
-                  ? "is-active"
-                  : "bg-white/5 text-gray-200"
+              aria-pressed={mode === m.key}
+              className={`flex shrink-0 flex-col items-center gap-0.5 rounded-[10px] px-3 py-1.5 text-[11px] transition ${
+                mode === m.key ? "is-active" : "text-gray-300"
               }`}
             >
-              <m.Icon size={16} strokeWidth={1.75} />
+              <m.Icon size={18} strokeWidth={1.75} />
               <span className="whitespace-nowrap">{m.label}</span>
             </button>
           ))}

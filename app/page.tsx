@@ -252,7 +252,7 @@ export default function Home() {
   let timelineSlot: React.ReactNode = null;
   if (showRadar && radarData) {
     timelineSlot = (
-      <div className="w-[min(380px,80vw)]">
+      <div className="w-full md:w-[min(380px,80vw)]">
         <RadarControl
           frames={radarData.frames}
           idx={radarIdx}
@@ -267,7 +267,7 @@ export default function Home() {
     );
   } else if (showTyphoon && typhoonTimeline && typhoonTime !== null) {
     timelineSlot = (
-      <div className="w-[min(400px,80vw)]">
+      <div className="w-full md:w-[min(400px,80vw)]">
         <TyphoonTimeline
           timeline={typhoonTimeline}
           time={typhoonTime}
@@ -428,13 +428,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* 手機：時間軸／風場標籤堆在底部控制列上方 */}
-      {(timelineSlot || (mode === "wind" && windGrid)) && (
-        <div className="glass pointer-events-auto absolute bottom-[132px] left-1/2 z-[900] w-[min(92vw,460px)] -translate-x-1/2 px-4 py-3 md:hidden">
-          {timelineSlot ?? (windGrid && <WindRunBadge grid={windGrid} />)}
-        </div>
-      )}
-
       {/* 手機版控制層（md 以下） */}
       {meta && (
         <MobileControls
@@ -455,6 +448,9 @@ export default function Home() {
           locateMsg={locateMsg}
           userLocation={userLocation}
           onRefresh={loadWeather}
+          refreshing={loading}
+          nextUpdateAt={lastLoadedAt === null ? null : lastLoadedAt + REFRESH_MS}
+          timeline={timelineSlot ?? (mode === "wind" && windGrid ? <WindRunBadge grid={windGrid} /> : null)}
           themePref={themePref}
           onThemePrefChange={changeThemePref}
         />

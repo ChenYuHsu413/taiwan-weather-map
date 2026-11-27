@@ -508,3 +508,14 @@ body {
   }
 }
 
+/* 手機：圖資來源標示縮小成單行，避免壓到底部圖層列 */
+@media (max-width: 767px) {
+  .leaflet-control-attribution {
+    max-width: 100vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 9px;
+  }
+}
+
