@@ -1,0 +1,29 @@
+# 每 30 分鐘呼叫線上 /api/weather/current 與 /api/warnings 預熱快取，
+# 讓沒有使用者造訪的時段也會寫入 Neon 快照，歷史時序（/api/weather/history）才連續。
+# 兩支 API 皆為公開端點，不需 Secret。GitHub 排程可能延遲數分鐘，屬正常現象。
+name: Warm weather cache
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call /api/weather/current and /api/warnings
+        run: |
+          set -uo pipefail
+          base="https://taiwan-weather-map.vercel.app"
+          failed=0
+          for path in /api/weather/current /api/warnings; do
+            code=$(curl -sS --max-time 60 -o body.json -w '%{http_code}' "${base}${path}") || code="000"
+            echo "${path} → HTTP ${code}"
+            head -c 200 body.json 2>/dev/null; echo
+            if [ "$code" != "200" ]; then
+              echo "::error::${path} 回應 HTTP ${code}"
+              failed=1
+            fi
+          done
+          exit $failed

@@ -196,6 +196,8 @@ public/data/taiwan-counties.geojson  縣市界線（見下方來源）
 
 [.github/workflows/gfs-wind.yml](.github/workflows/gfs-wind.yml) 每 6 小時（各 GFS cycle 發布後約 1 小時）呼叫 `/api/wind?refresh=1`，讓第一個使用者不必等 NOMADS 下載（通常 5～20 秒）。設定方式：在 Vercel 環境變數與 GitHub repo Secrets 各設一個相同的 `CRON_SECRET`。
 
+[.github/workflows/warm-weather.yml](.github/workflows/warm-weather.yml) 每 30 分鐘呼叫 `/api/weather/current` 與 `/api/warnings`，讓無人造訪時段也會寫入 Neon 快照，測站歷史時序才連續。兩支都是公開端點，不需 Secret；任一回非 200 即以 `::error::` 標出 HTTP code 並讓 job 失敗。
+
 選擇 GitHub Actions 而非 `vercel.json` cron 的取捨：Vercel Hobby 方案的 cron 只能**每天一次**，設定 `0 */6 * * *` 會讓部署失敗；GitHub Actions 排程免費且不受方案限制，只多一個 Secret 要設。若升級 Pro 方案，可改在 `vercel.json` 加：
 
 ```json
