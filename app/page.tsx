@@ -21,6 +21,7 @@ import BottomDock from "@/components/BottomDock";
 import { WindRunBadge, type WindGrid } from "@/components/WindRunBadge";
 import { loadThemePref, saveThemePref, useAccentTheme } from "@/components/useAccentTheme";
 import type { ThemePref } from "@/lib/theme";
+import { FX_QUERY, useMediaQuery } from "@/components/useMediaQuery";
 
 // Leaflet 依賴 window，需關閉 SSR。
 const WeatherMap = dynamic(() => import("@/components/WeatherMap"), {
@@ -62,6 +63,28 @@ export default function Home() {
   const [showCounties, setShowCounties] = useState(true);
   const [showWindStations, setShowWindStations] = useState(false);
   const [showTempLabels, setShowTempLabels] = useState(true);
+
+  // 裝飾特效（桌機、未要求減少動態）。
+  const fx = useMediaQuery(FX_QUERY);
+
+  // 地圖實際顯示的圖層：切換時先讓舊圖層淡出（160ms）再換，並掃過一道 accent 掃描線。
+  const [mapMode, setMapMode] = useState<LayerKey>(mode);
+  const [layerFading, setLayerFading] = useState(false);
+  const [scanKey, setScanKey] = useState(0);
+  useEffect(() => {
+    if (mode === mapMode) return;
+    if (!fx) {
+      setMapMode(mode);
+      return;
+    }
+    setLayerFading(true);
+    setScanKey((k) => k + 1);
+    const t = setTimeout(() => {
+      setMapMode(mode);
+      setLayerFading(false);
+    }, 160);
+    return () => clearTimeout(t);
+  }, [mode, mapMode, fx]);
 
   // 雷達回波是獨立圖層（與氣溫/雨量互斥），選到它才啟用雷達動畫。
   const showRadar = mode === "radar";
@@ -273,17 +296,17 @@ export default function Home() {
   return (
     <main className="relative h-screen w-screen overflow-hidden">
       {/* 地圖層 */}
-      <div className="absolute inset-0">
+      <div className={`fx-layer absolute inset-0 ${fx ? "fx-grid" : ""} ${layerFading ? "is-fading" : ""}`}>
         {meta && (
           <WeatherMap
             data={meta.data}
-            mode={mode}
+            mode={mapMode}
             basemap={basemap}
             showCounties={showCounties}
             showWindStations={showWindStations}
             showTempLabels={showTempLabels}
             radar={
-              showRadar && radarData
+              mapMode === "radar" && radarData
                 ? {
                     host: radarData.host,
                     frames: radarData.frames,
@@ -291,13 +314,19 @@ export default function Home() {
                   }
                 : null
             }
-            typhoons={showTyphoon ? typhoons : null}
-            typhoonTime={showTyphoon ? typhoonTime : null}
+            typhoons={mapMode === "typhoon" ? typhoons : null}
+            typhoonTime={mapMode === "typhoon" ? typhoonTime : null}
             userLocation={userLocation}
             onWindGrid={setWindGrid}
           />
         )}
       </div>
+
+      {/* 裝飾：雷達掃描扇形、圖層切換掃描線（僅桌機、未要求減少動態） */}
+      {fx && mapMode === "radar" && <div className="fx-sweep" />}
+      {fx && scanKey > 0 && (
+        <div key={scanKey} className="fx-scan" onAnimationEnd={() => setScanKey(0)} />
+      )}
 
       {/* 載入 / 錯誤覆蓋層 */}
       {loading && !meta && (

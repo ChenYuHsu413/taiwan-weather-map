@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Tornado } from "lucide-react";
@@ -41,6 +41,7 @@ import {
 import { ALL_WEATHER_KINDS, weatherKind, type WeatherKind } from "@/lib/weather-icons";
 import WeatherStationPopup from "./WeatherStationPopup";
 import InterpolatedField from "./InterpolatedField";
+import CrosshairReadout from "./CrosshairReadout";
 import WindParticleLayer, { type WindGrid } from "./WindParticleLayer";
 
 // 台灣本島 + 離島的初始視角範圍。
@@ -716,6 +717,15 @@ export default function WeatherMap({
 }: Props) {
   const [counties, setCounties] = useState<FeatureCollection | null>(null);
   const [userCounty, setUserCounty] = useState<string | null>(null);
+  // 風場格點：供準星讀數使用，並回報給外層（dock 顯示資料來源）。
+  const [windGrid, setWindGrid] = useState<WindGrid | null>(null);
+  const handleWindGrid = useCallback(
+    (g: WindGrid | null) => {
+      setWindGrid(g);
+      onWindGrid?.(g);
+    },
+    [onWindGrid]
+  );
 
   // 載入縣市界線 GeoJSON。
   useEffect(() => {
@@ -787,7 +797,7 @@ export default function WeatherMap({
         <InterpolatedField features={features} counties={counties} kind={mode} />
       )}
 
-      {mode === "wind" && <WindParticleLayer features={features} onGridChange={onWindGrid} />}
+      {mode === "wind" && <WindParticleLayer features={features} onGridChange={handleWindGrid} />}
 
       {showCounties && counties && (
         <CountyLayer counties={counties} highlight={userCounty} />
@@ -827,6 +837,12 @@ export default function WeatherMap({
       )}
 
       <FlyToUser loc={userLocation} />
+      <CrosshairReadout
+        mode={mode}
+        features={features}
+        counties={counties}
+        windGrid={mode === "wind" ? windGrid : null}
+      />
     </MapContainer>
   );
 }

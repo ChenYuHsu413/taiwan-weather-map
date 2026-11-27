@@ -294,3 +294,204 @@ body {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
 }
+
+/* ---- 科技感元素（裝飾性，皆只用 transform / opacity 動畫） ---- */
+
+/* HUD 對角角框：桌機才顯示；未要求減少動態時低調呼吸（約 4 秒一循環）。 */
+.hud {
+  position: relative;
+}
+@media (min-width: 768px) {
+  .hud::before,
+  .hud::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .hud::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1.5px solid var(--accent);
+    border-left: 1.5px solid var(--accent);
+    border-top-left-radius: 14px;
+  }
+  .hud::after {
+    right: -1px;
+    bottom: -1px;
+    border-right: 1.5px solid var(--accent);
+    border-bottom: 1.5px solid var(--accent);
+    border-bottom-right-radius: 14px;
+  }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .hud::before,
+  .hud::after {
+    animation: hud-breathe 4s ease-in-out infinite;
+  }
+}
+@keyframes hud-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+/* LIVE 指示燈 */
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot {
+    animation: live-pulse 2s ease-in-out infinite;
+  }
+}
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* 地圖細網格：畫在圖磚層（底圖 z-index 1 之上、雷達 250 之下），資料填色與標籤都在其上，
+   不影響可讀性；網格隨地圖平移。只在桌機顯示。 */
+@media (min-width: 768px) {
+  .fx-grid .leaflet-tile-pane::after {
+    content: "";
+    position: absolute;
+    left: -20000px;
+    top: -20000px;
+    width: 40000px;
+    height: 40000px;
+    z-index: 2;
+    pointer-events: none;
+    background-image: linear-gradient(rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}
+
+/* 滑鼠準星 */
+.crosshair {
+  position: absolute;
+  inset: 0;
+  z-index: 650;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.crosshair-h,
+.crosshair-v {
+  position: absolute;
+  background: var(--accent-line);
+  will-change: transform;
+}
+.crosshair-h {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+}
+.crosshair-v {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+}
+.crosshair-readout {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-line);
+  background: rgba(2, 6, 23, 0.78);
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: #cbd5e1;
+  will-change: transform;
+}
+.crosshair-readout .cr-val {
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 圖層切換：accent 掃描線由上而下（約 400ms） */
+.fx-scan {
+  position: absolute;
+  inset: 0;
+  z-index: 880;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fx-scan::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 14px 3px var(--accent-line);
+  animation: fx-scan 400ms ease-out forwards;
+}
+@keyframes fx-scan {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100vh);
+    opacity: 0.15;
+  }
+}
+
+/* 圖層切換：舊圖層淡出、新圖層淡入（資料圖層所在的 pane） */
+.fx-layer .leaflet-overlay-pane,
+.fx-layer .leaflet-marker-pane,
+.fx-layer .leaflet-shadow-pane {
+  transition: opacity 240ms ease-out;
+}
+.fx-layer.is-fading .leaflet-overlay-pane,
+.fx-layer.is-fading .leaflet-marker-pane,
+.fx-layer.is-fading .leaflet-shadow-pane {
+  opacity: 0;
+  transition-duration: 160ms;
+}
+
+/* 雷達圖層：中心旋轉掃描扇形（純裝飾、低透明度） */
+.fx-sweep {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 450;
+  width: min(78vmin, 720px);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0.16;
+  border: 1px solid var(--accent);
+  background: conic-gradient(from 0deg, transparent 0deg 290deg, var(--accent) 360deg);
+  -webkit-mask: radial-gradient(circle, #000 0 70%, transparent 71%);
+  mask: radial-gradient(circle, #000 0 70%, transparent 71%);
+  animation: fx-spin 4s linear infinite;
+}
+@keyframes fx-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
