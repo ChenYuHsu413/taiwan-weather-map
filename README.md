@@ -66,6 +66,7 @@ npm run dev
 | `POSTGRES_URL` | Neon / Vercel Postgres 連線字串。**部署到 Vercel 時由 Neon 整合自動注入**；本機開發填 Neon 的 Pooled 連線字串。亦相容 `DATABASE_URL` | 由 Neon 整合提供 |
 | `CRON_SECRET` | `GET /api/wind?refresh=1`（排程預熱風場快取）的驗證密鑰，需帶 `Authorization: Bearer <CRON_SECRET>`。GitHub Actions 的 repo Secret 要設同一個值 | — |
 | `GFS_WIND_CACHE_TTL_SECONDS` | 風場快取視為新鮮的秒數，超過才重抓 NOMADS | `10800`（3 小時） |
+| `TYPHOON_STALE_HOURS` | 颱風最後一筆分析點距今超過此時數即不顯示（避免已消散颱風殘留） | `24` |
 
 > API key 只在後端使用，不會傳到前端。`.env.local` 已被 `.gitignore` 排除。
 

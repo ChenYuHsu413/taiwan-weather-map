@@ -8,6 +8,8 @@ import type { Typhoon, TyphoonFix } from "./types";
 const DATASET = "W-C0034-005";
 const TTL_SECONDS = Number(process.env.TYPHOON_CACHE_TTL_SECONDS ?? 600);
 const STALE_RETRY_SECONDS = 60;
+// 最後一筆分析點距今超過此時數視為已消散／停止發布，不再顯示。
+const TYPHOON_STALE_HOURS = Number(process.env.TYPHOON_STALE_HOURS ?? 24);
 
 // W-C0034-005 原始結構（CWA 使用 PascalCase；欄位皆防禦性處理）。
 interface RawFix {
@@ -116,12 +118,33 @@ function parseCyclone(c: RawCyclone, index: number): Typhoon | null {
   };
 }
 
+/**
+ * 排除過期颱風：最後一筆分析點（current，或 past 最後一筆）時間距 now 超過 staleHours 即剔除。
+ * 無分析點時間或時間無法解析者保留（無從判斷）。
+ */
+export function filterStaleTyphoons(
+  typhoons: Typhoon[],
+  now: number = Date.now(),
+  staleHours: number = TYPHOON_STALE_HOURS
+): Typhoon[] {
+  const maxAgeMs = staleHours * 3600_000;
+  return typhoons.filter((t) => {
+    const time = t.current?.time ?? t.past[t.past.length - 1]?.time ?? null;
+    if (!time) return true;
+    const at = new Date(time).getTime();
+    if (Number.isNaN(at)) return true;
+    return now - at <= maxAgeMs;
+  });
+}
+
 async function crawl(): Promise<Typhoon[]> {
   const json = await fetchRawDataset<RawTyphoonResponse>(DATASET);
   const list = json.records?.TropicalCyclones?.TropicalCyclone ?? [];
-  return list
-    .map((c, i) => parseCyclone(c, i))
-    .filter((t): t is Typhoon => t !== null);
+  return filterStaleTyphoons(
+    list
+      .map((c, i) => parseCyclone(c, i))
+      .filter((t): t is Typhoon => t !== null)
+  );
 }
 
 /**
