@@ -893,6 +893,29 @@ function BigTempMarker({ agg }: { agg: CountyTemp }) {
   );
 }
 
+/**
+ * 標籤碰撞處理：依序放置，若與已保留的標籤在螢幕像素上重疊（中心距離小於標籤寬／高）
+ * 就略過，重疊時只保留先出現者。layer point 只隨縮放層級改變，平移不需重算。
+ */
+function dropOverlapping<T>(
+  items: T[],
+  toPoint: (item: T) => L.Point,
+  width: number,
+  height: number
+): T[] {
+  const kept: L.Point[] = [];
+  const out: T[] = [];
+  for (const it of items) {
+    const p = toPoint(it);
+    if (kept.some((k) => Math.abs(k.x - p.x) < width && Math.abs(k.y - p.y) < height)) {
+      continue;
+    }
+    kept.push(p);
+    out.push(it);
+  }
+  return out;
+}
+
 /** 氣溫圖層：遠看顯示縣市平均大標籤，放大後顯示各測站溫度。 */
 function TemperatureLayer({ features }: { features: WeatherFeature[] }) {
   const map = useMap();
@@ -902,8 +925,32 @@ function TemperatureLayer({ features }: { features: WeatherFeature[] }) {
   });
 
   const aggregates = useMemo(
-    () => aggregateTempByCounty(features),
-    [features]
+    () =>
+      dropOverlapping(
+        aggregateTempByCounty(features).sort((a, b) => b.count - a.count),
+        (a) => map.project([a.lat, a.lng], zoom),
+        48,
+        30
+      ),
+    [features, map, zoom]
+  );
+
+  // 有溫度值的測站優先保留，缺值（顯示「–」）的讓位。
+  const stations = useMemo(
+    () =>
+      zoom < TEMP_DETAIL_ZOOM
+        ? []
+        : dropOverlapping(
+            [...features].sort(
+              (a, b) =>
+                Number(a.properties.temperature === null) -
+                Number(b.properties.temperature === null)
+            ),
+            (f) => map.project([f.geometry.coordinates[1], f.geometry.coordinates[0]], zoom),
+            32,
+            18
+          ),
+    [features, map, zoom]
   );
 
   // 縮太小時不顯示標籤（只留填色場）。
@@ -912,7 +959,7 @@ function TemperatureLayer({ features }: { features: WeatherFeature[] }) {
   if (zoom >= TEMP_DETAIL_ZOOM) {
     return (
       <>
-        {features.map((f) => (
+        {stations.map((f) => (
           <TempMarker key={f.properties.stationId} f={f} />
         ))}
       </>

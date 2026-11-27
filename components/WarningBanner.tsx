@@ -63,6 +63,11 @@ export default function WarningBanner() {
     }
   }, []);
 
+  // 桌機預設收合為單行摘要，避免遮住地圖；手機維持展開。
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 768px)").matches) setOpen(false);
+  }, []);
+
   useEffect(() => {
     load();
     const timer = setInterval(load, 10 * 60 * 1000);
@@ -80,10 +85,19 @@ export default function WarningBanner() {
 
   return (
     <div className="pointer-events-auto w-[min(92vw,560px)] rounded-lg bg-panel shadow-lg backdrop-blur">
-      <div className="flex items-center justify-between gap-2 px-3 py-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-white">
+      <div
+        onClick={hasWarnings ? () => setOpen((v) => !v) : undefined}
+        className={`flex items-center justify-between gap-2 px-3 py-2 ${
+          hasWarnings ? "cursor-pointer" : ""
+        }`}
+      >
+        <div
+          className={`flex min-w-0 items-center gap-x-2 gap-y-1 text-sm font-semibold text-white ${
+            open ? "flex-wrap" : "flex-nowrap overflow-hidden whitespace-nowrap"
+          }`}
+        >
           <span>{hasWarnings ? "⚠️" : "✅"}</span>
-          <span>
+          <span className="shrink-0">
             天氣特報
             {hasWarnings && (
               <span className="ml-1 text-amber-300">{warnings.length} 則</span>
@@ -93,7 +107,7 @@ export default function WarningBanner() {
             eventTypes.slice(0, 4).map((e) => (
               <span
                 key={e}
-                className={`rounded px-1.5 py-0.5 text-[11px] font-normal ${eventClass(
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-normal ${eventClass(
                   e
                 )}`}
               >
@@ -113,7 +127,8 @@ export default function WarningBanner() {
         </div>
         {hasWarnings && (
           <button
-            onClick={() => setOpen((v) => !v)}
+            type="button"
+            aria-expanded={open}
             className="shrink-0 rounded bg-white/10 px-2 py-1 text-xs text-gray-200 hover:bg-white/20"
           >
             {open ? "收合" : "展開"}

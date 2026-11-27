@@ -9,7 +9,7 @@ import type {
   WeatherApiResponse,
 } from "@/lib/types";
 import { buildTyphoonTimeline } from "@/lib/typhoonFrames";
-import WeatherLayerControl from "@/components/WeatherLayerControl";
+import WeatherLayerControl, { MODES } from "@/components/WeatherLayerControl";
 import WeatherSummaryPanel from "@/components/WeatherSummaryPanel";
 import WeatherLegend from "@/components/WeatherLegend";
 import WarningBanner from "@/components/WarningBanner";
@@ -38,6 +38,21 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<LayerKey>("temperature");
+  // 目前圖層同步到 URL（?layer=wind）：載入時讀取一次，之後每次切換以 replaceState 寫回。
+  const [layerFromUrlRead, setLayerFromUrlRead] = useState(false);
+  useEffect(() => {
+    const layer = new URLSearchParams(window.location.search).get("layer");
+    const match = MODES.find((m) => m.key === layer);
+    if (match) setMode(match.key);
+    setLayerFromUrlRead(true);
+  }, []);
+  useEffect(() => {
+    if (!layerFromUrlRead) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("layer") === mode) return;
+    url.searchParams.set("layer", mode);
+    window.history.replaceState(window.history.state, "", url);
+  }, [mode, layerFromUrlRead]);
   const [basemap, setBasemap] = useState<"dark" | "osm">("dark");
   const [showCounties, setShowCounties] = useState(true);
   const [showWindStations, setShowWindStations] = useState(false);
@@ -263,32 +278,32 @@ export default function Home() {
         </div>
       )}
 
-      {/* 右上：圖層控制（桌機） */}
-      <div className="absolute right-4 top-4 z-[900] hidden flex-col items-end gap-3 md:flex">
-        <WeatherLayerControl
-          mode={mode}
-          onModeChange={setMode}
-          basemap={basemap}
-          onBasemapChange={setBasemap}
-          showCounties={showCounties}
-          onToggleCounties={setShowCounties}
-          showWindStations={showWindStations}
-          onToggleWindStations={setShowWindStations}
-          showTempLabels={showTempLabels}
-          onToggleTempLabels={setShowTempLabels}
-          onLocate={handleLocate}
-          locating={locating}
-        />
-        {locateMsg && !userLocation && (
-          <div className="pointer-events-auto max-w-[224px] rounded-md bg-amber-500/20 px-3 py-2 text-xs text-amber-200">
-            {locateMsg}
-          </div>
-        )}
-      </div>
-
-      {/* 右下：圖例（桌機） */}
-      <div className="absolute bottom-4 right-4 z-[900] hidden md:block">
-        <WeatherLegend mode={mode} />
+      {/* 右側（桌機）：上方圖層控制、下方圖例同一欄排列；視窗過矮時圖層面板捲動，不與圖例重疊 */}
+      <div className="pointer-events-none absolute bottom-4 right-4 top-4 z-[900] hidden flex-col items-end justify-between gap-3 md:flex">
+        <div className="pointer-events-auto flex min-h-0 flex-col items-end gap-3 overflow-y-auto overscroll-contain">
+          <WeatherLayerControl
+            mode={mode}
+            onModeChange={setMode}
+            basemap={basemap}
+            onBasemapChange={setBasemap}
+            showCounties={showCounties}
+            onToggleCounties={setShowCounties}
+            showWindStations={showWindStations}
+            onToggleWindStations={setShowWindStations}
+            showTempLabels={showTempLabels}
+            onToggleTempLabels={setShowTempLabels}
+            onLocate={handleLocate}
+            locating={locating}
+          />
+          {locateMsg && !userLocation && (
+            <div className="pointer-events-auto max-w-[224px] shrink-0 rounded-md bg-amber-500/20 px-3 py-2 text-xs text-amber-200">
+              {locateMsg}
+            </div>
+          )}
+        </div>
+        <div className="pointer-events-auto shrink-0">
+          <WeatherLegend mode={mode} />
+        </div>
       </div>
 
       {/* 颱風時間軸：有颱風時顯示可播放時間軸；無颱風時提示 */}
