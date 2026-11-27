@@ -1,7 +1,5 @@
 import { ImageResponse } from "next/og";
 
-// Edge runtime：Next 14 的 next/og 在 Node runtime 於 Windows 解析內建字型路徑會失敗（Invalid URL）。
-export const runtime = "edge";
 export const alt = "台灣即時氣象地圖";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
